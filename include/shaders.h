@@ -1,7 +1,7 @@
 #pragma once
 
-// Fuentes GLSL (sin la línea #version, que se añade al compilar junto con
-// los #define de materiales)
+// GLSL sources (without the #version line, which is added at compile time
+// together with the material #defines)
 extern const char* BLOCK_VS;
 extern const char* BLOCK_FS;
 extern const char* WATER_VS;

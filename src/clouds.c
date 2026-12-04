@@ -6,29 +6,29 @@
 #include "../include/shaders.h"
 
 typedef struct {
-    // Parámetros
-    float    cell;          // Tamaño horizontal de una celda (bloques)
-    float    layerHeight;   // Altura de cada nivel
+    // Parameters
+    float    cell;          // Horizontal size of a cell (blocks)
+    float    layerHeight;   // Height of each level
     float    baseY;
     int      maxLevels;
     float    noiseScale;
-    float    speed;         // Velocidad del viento (bloques/s)
+    float    speed;         // Wind speed (blocks/s)
     float    alpha;
-    float    sparsity;      // Desplaza el umbral: más alto = menos nubes
-    int      radius;        // Radio de la malla (en celdas)
+    float    sparsity;      // Shifts the threshold: higher = fewer clouds
+    int      radius;        // Mesh radius (cells)
     uint32_t salt;
-    // Estado
+    // State
     GLuint   vao, vbo;
     int      count;
     int      builtX, builtZ;
     float    builtCoverage;
-    float    offset;        // Desplazamiento acumulado por el viento
+    float    offset;        // Offset accumulated by the wind
 } CloudLayer;
 
 static CloudLayer layers[2] = {
-    // Cúmulos
+    // Cumulus
     { 6.0f, 4.0f, 118.0f, 5, 0.085f, 1.6f, 0.96f, 0.00f, 40, 901, 0, 0, 0, 1 << 30, 1 << 30, -1.0f, 0.0f },
-    // Estratos altos
+    // High stratus
     { 16.0f, 2.0f, 168.0f, 1, 0.045f, 3.2f, 0.45f, 0.14f, 24, 902, 0, 0, 0, 1 << 30, 1 << 30, -1.0f, 0.0f },
 };
 
@@ -40,10 +40,10 @@ static const float WIND_X = 0.94f, WIND_Z = 0.34f;
 float cloudCoverage(void)          { return coverage; }
 void  setCloudCoverage(float c)    { coverage = clampf(c, 0.0f, 1.0f); coverageLocked = true; }
 
-// Niveles de nube en la celda (cx, cz) de una capa
+// Number of cloud levels in cell (cx, cz) of a layer
 static int cloudLevels(const CloudLayer* L, int cx, int cz) {
     float n = fbm2((float)cx * L->noiseScale, (float)cz * L->noiseScale, 4, L->salt);
-    n += (hashToUnit(hash2i(cx, cz, L->salt + 7)) - 0.5f) * 0.06f;   // Bordes irregulares
+    n += (hashToUnit(hash2i(cx, cz, L->salt + 7)) - 0.5f) * 0.06f;   // Ragged edges
     float threshold = lerpf(0.28f, -0.12f, coverage) + L->sparsity;
     float d = n - threshold;
     if (d <= 0.0f) return 0;
@@ -68,7 +68,7 @@ static void pushFace(Vertex** buf, int* count, int* cap, float x0, float y0, flo
     if (*count + 4 > *cap) {
         *cap = *cap ? *cap * 2 : 8192;
         *buf = realloc(*buf, (size_t)*cap * sizeof(Vertex));
-        if (!*buf) { fprintf(stderr, "Sin memoria para las nubes\n"); exit(1); }
+        if (!*buf) { fprintf(stderr, "Out of memory for the clouds\n"); exit(1); }
     }
     for (int i = 0; i < 4; i++)
         (*buf)[(*count)++] = makeVertex(p[i][0], p[i][1], p[i][2], (int)NRM[face][0], (int)NRM[face][1],
@@ -81,7 +81,7 @@ static void rebuildLayer(CloudLayer* L, int centerX, int centerZ) {
     int count = 0;
     int R = L->radius, W = 2 * R + 3;
 
-    // Rejilla de niveles con borde para comparar vecinos
+    // Grid of levels with a border so neighbours can be compared
     int* lv = malloc(sizeof(int) * (size_t)W * (size_t)W);
     for (int i = 0; i < W; i++)
         for (int j = 0; j < W; j++)
@@ -97,14 +97,14 @@ static void rebuildLayer(CloudLayer* L, int centerX, int centerZ) {
             int nb[4] = { lv[(i + 1) * W + j], lv[(i - 1) * W + j], lv[i * W + j + 1], lv[i * W + j - 1] };
 
             for (int l = 0; l < levels; l++) {
-                // Cada nivel superior es un poco más estrecho: formas redondeadas
+                // Each higher level is slightly narrower: rounded shapes
                 float inset = (float)l * L->cell * 0.12f;
                 float y0 = L->baseY + (float)l * L->layerHeight, y1 = y0 + L->layerHeight;
                 float ax0 = x0 + (nb[1] > l ? 0 : inset), ax1 = x1 - (nb[0] > l ? 0 : inset);
                 float az0 = z0 + (nb[3] > l ? 0 : inset), az1 = z1 - (nb[2] > l ? 0 : inset);
 
-                // La tapa se emite en todos los niveles: el anillo que deja el
-                // estrechamiento del nivel superior también queda a la vista
+                // Every level gets a top face: the ring left by the narrower
+                // level above is visible too
                 pushFace(&buf, &count, &cap, ax0, y0, az0, ax1, y1, az1, 2);
                 if (l == 0)     pushFace(&buf, &count, &cap, ax0, y0, az0, ax1, y1, az1, 3);
                 if (nb[0] <= l) pushFace(&buf, &count, &cap, ax0, y0, az0, ax1, y1, az1, 0);
@@ -130,7 +130,7 @@ void initClouds(void) {
 void updateClouds(float dt) {
     if (!coverageLocked) {
         coverageTime += dt;
-        // Alterna lentamente entre cielos despejados y nublados
+        // Slowly alternates between clear and cloudy skies
         coverage = 0.5f + 0.32f * sinf(coverageTime * 0.011f) + 0.12f * sinf(coverageTime * 0.037f + 1.3f);
         coverage = clampf(coverage, 0.05f, 0.95f);
     }
@@ -169,7 +169,7 @@ void renderClouds(const Mat4* projection, const Mat4* view) {
         setUniform1f(program, "fadeRadius", (float)L->radius * L->cell);
         glBindVertexArray(L->vao);
 
-        // 1) Solo profundidad; 2) color con GL_LEQUAL: evita ver caras internas
+        // 1) Depth only; 2) colour with GL_LEQUAL: hides the inner faces
         glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         drawQuads(L->vao, L->count);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);

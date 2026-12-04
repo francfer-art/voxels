@@ -10,7 +10,7 @@
 #include <time.h>
 
 #if defined(__EMSCRIPTEN__)
-// Versión web: WebGL 2 (OpenGL ES 3.0)
+// Web build: WebGL 2 (OpenGL ES 3.0)
 #include <emscripten.h>
 #include <emscripten/html5.h>
 #define GLFW_INCLUDE_ES3
@@ -30,27 +30,27 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-// ============ CONFIGURACIÓN ============
+// ============ CONFIGURATION ============
 #define WINDOW_WIDTH      1280
 #define WINDOW_HEIGHT     720
 #define CHUNK_SIZE        16
 #define WORLD_HEIGHT      96
 #define SEA_LEVEL         28
-#define RENDER_DISTANCE   24                    // Distancia máxima (en chunks)
-#define CHUNK_SLOTS       (RENDER_DISTANCE * 2 + 3)   // +1 anillo de datos sin malla
+#define RENDER_DISTANCE   24                    // Maximum render distance (chunks)
+#define CHUNK_SLOTS       (RENDER_DISTANCE * 2 + 3)   // +1 ring of data without meshes
 #define DEFAULT_RENDER_DISTANCE 8
 #define PLAYER_HEIGHT     1.8f
 #define PLAYER_WIDTH      0.6f
-#define DAY_DURATION      120.0f                // Segundos por día (modo normal)
-#define FAST_DAY_DURATION 30.0f                 // Segundos por día (modo rápido)
+#define DAY_DURATION      120.0f                // Seconds per day (normal mode)
+#define FAST_DAY_DURATION 30.0f                 // Seconds per day (fast mode)
 #define WATER_UPDATE_INTERVAL 0.15f
 #define WATER_LEVEL_MAX   8
-#define CHUNK_GEN_BUDGET  6                     // Máximo de chunks generados por frame
-#define CHUNK_MESH_BUDGET 12                    // Máximo de mallas construidas por frame
-#define CHUNK_TIME_BUDGET 0.004                 // Segundos por frame para generar y mallar
-#define MAX_CHUNK_LIGHTS  32                    // Farolillos que iluminan por chunk
-#define MAX_POINT_LIGHTS  32                    // Luces puntuales enviadas al shader
-#define PLANT_DISTANCE    8                     // Chunks en los que se dibujan las plantas
+#define CHUNK_GEN_BUDGET  6                     // Max chunks generated per frame
+#define CHUNK_MESH_BUDGET 12                    // Max meshes built per frame
+#define CHUNK_TIME_BUDGET 0.004                 // Seconds per frame for generating and meshing
+#define MAX_CHUNK_LIGHTS  32                    // Light-emitting lanterns per chunk
+#define MAX_POINT_LIGHTS  32                    // Point lights sent to the shader
+#define PLANT_DISTANCE    8                     // Chunk radius in which plants are drawn
 
 // ============ ENUMS ============
 typedef enum {
@@ -59,8 +59,8 @@ typedef enum {
 } GameState;
 
 typedef enum {
-    CLOUDS_VOXEL = 0,   // Nubes volumétricas + cirros en el cielo
-    CLOUDS_FLAT,        // Solo nubes pintadas en la cúpula del cielo
+    CLOUDS_VOXEL = 0,   // Volumetric clouds + cirrus in the sky
+    CLOUDS_FLAT,        // Only clouds painted on the sky dome
     CLOUDS_OFF,
     CLOUD_MODE_COUNT
 } CloudMode;
@@ -105,32 +105,32 @@ typedef struct {
 
 typedef struct {
     uint8_t blocks[CHUNK_SIZE][WORLD_HEIGHT][CHUNK_SIZE];
-    uint8_t water [CHUNK_SIZE][WORLD_HEIGHT][CHUNK_SIZE];   // Nivel de agua por bloque
+    uint8_t water [CHUNK_SIZE][WORLD_HEIGHT][CHUNK_SIZE];   // Water level per block
     uint8_t biomes[CHUNK_SIZE][CHUNK_SIZE];
-    int16_t lights[MAX_CHUNK_LIGHTS][3];     // Posiciones locales de farolillos
+    int16_t lights[MAX_CHUNK_LIGHTS][3];     // Local positions of lanterns
     int     lightCount;
     int cx, cz;
     GLuint vao, vbo;
     int vertexCount;
-    int faceStart[7];                        // Vértices agrupados por dirección de la cara
-    int minY, maxY;                          // Altura ocupada por las caras sólidas
+    int faceStart[7];                        // Vertices grouped by face direction
+    int minY, maxY;                          // Height range covered by solid faces
     GLuint waterVao, waterVbo;
     int waterVertexCount;
-    GLuint plantVao, plantVbo;               // Plantas en cruz (sin culling, solo cerca)
+    GLuint plantVao, plantVbo;               // Cross-shaped plants (no culling, near only)
     int plantVertexCount;
-    GLuint glassVao, glassVbo;               // Cristal (recortado con discard)
+    GLuint glassVao, glassVbo;               // Glass (cut out with discard)
     int glassVertexCount;
     bool dirty;
     bool generated;
 } Chunk;
 
-// Vértice común a bloques, agua y nubes: 24 bytes. Las caras son quads de
-// 4 vértices que se dibujan con un buffer de índices compartido.
+// Vertex shared by blocks, water and clouds: 24 bytes. Faces are 4-vertex
+// quads drawn with a shared index buffer.
 typedef struct {
     float   x, y, z;
-    int8_t  nx, ny, nz, pad;          // Normal (normalizada a -1..1 en el shader)
-    uint8_t r, g, b, a;               // Color (0..1 en el shader); agua: r = profundidad / 16
-    uint8_t u, v, material, ao;       // UV (0/1), material y oclusión (0..255)
+    int8_t  nx, ny, nz, pad;          // Normal (normalised to -1..1 in the shader)
+    uint8_t r, g, b, a;               // Colour (0..1 in the shader); water: r = depth / 16
+    uint8_t u, v, material, ao;       // UV (0/1), material and occlusion (0..255)
 } Vertex;
 
 static inline uint8_t unitToByte(float f) {
@@ -164,14 +164,14 @@ static inline int floorMod(int a, int b) {
     return m < 0 ? m + b : m;
 }
 
-// ============ VARIABLES GLOBALES (extern) ============
+// ============ GLOBAL VARIABLES (extern) ============
 extern GLFWwindow*  window;
 extern Camera       camera;
 extern unsigned int seed;
 
-// Iluminación / día-noche
-extern float gameTime;       // 0 = amanecer, 0.25 = mediodía, 0.5 = atardecer, 0.75 = medianoche
-extern float nightFactor;    // 0 = día pleno, 1 = noche cerrada (transición suave)
+// Lighting / day-night
+extern float gameTime;       // 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight
+extern float nightFactor;    // 0 = full day, 1 = deep night (smooth transition)
 extern Vec3  sunDirection;
 extern Vec3  skyColor;
 extern Vec3  skyHorizonColor;
@@ -179,7 +179,7 @@ extern Vec3  lightColor;
 extern Vec3  ambientColor;
 extern bool  isNight;
 
-// Estado de juego / ajustes
+// Game state / settings
 extern GameState gameState;
 extern bool      collisionsEnabled;
 extern bool      fastDayNight;
@@ -189,10 +189,10 @@ extern CloudMode cloudMode;
 extern bool      inSettingsMenu;
 extern int       menuSelection;
 
-// Tiempo global (animaciones)
+// Global time (animations)
 extern float globalTime;
 
-// Tamaño de ventana (puntos) y framebuffer (píxeles)
+// Window size (points) and framebuffer size (pixels)
 extern int windowWidth, windowHeight;
 extern int framebufferWidth, framebufferHeight;
 

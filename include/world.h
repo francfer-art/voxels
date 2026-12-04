@@ -1,20 +1,20 @@
 #pragma once
 #include "types.h"
 
-// ============ ALMACÉN DE CHUNKS ============
-// Buffer circular: el chunk (cx, cz) vive en la ranura (cx mod N, cz mod N).
-// Al moverse, solo se generan los chunks nuevos del borde; el resto se reutiliza.
+// ============ CHUNK STORAGE ============
+// Ring buffer: chunk (cx, cz) lives in slot (cx mod N, cz mod N).
+// When moving, only the new chunks at the edge are generated; the rest are reused.
 
 Chunk* getChunk(int cx, int cz);
 int    loadedRenderDistance(void);
-int    pendingChunks(void);          // Chunks visibles aún sin generar o sin malla
+int    pendingChunks(void);          // Visible chunks not yet generated or meshed
 void   updateChunks(void);
-void   clearWorld(void);             // Libera todo (p. ej. al cambiar de semilla)
+void   clearWorld(void);             // Frees everything (e.g. when changing the seed)
 
-// Acceso por coordenadas de mundo (devuelve AIR fuera de lo cargado)
+// Access by world coordinates (returns AIR outside the loaded area)
 int  getBlockAt(int wx, int wy, int wz);
 void setBlockAt(int wx, int wy, int wz, int type);
 BiomeType getBiomeAt(int wx, int wz);
 
-// Agua
+// Water
 void updateWaterSimulation(void);

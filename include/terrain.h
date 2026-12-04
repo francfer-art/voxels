@@ -1,13 +1,13 @@
 #pragma once
 #include "types.h"
 
-// Información climática y de altura de una columna (función pura de la semilla)
+// Climate and height of a column (a pure function of the seed)
 typedef struct {
-    int       height;     // Primer bloque de aire sobre el suelo
+    int       height;     // First air block above the ground
     BiomeType biome;
     float     temperature;
     float     humidity;
-    float     river;      // 0..1, 1 = cauce del río
+    float     river;      // 0..1, 1 = river bed
 } Column;
 
 int         terrainHeight(int wx, int wz);
@@ -18,12 +18,12 @@ void        biomeGrassColor(BiomeType biome, float out[3]);
 void        biomeFoliageColor(BiomeType biome, float out[3]);
 void        biomeMapColor(BiomeType biome, float out[3]);
 
-// Busca un punto de tierra firme cerca de (x, z) para colocar al jugador
+// Finds dry land near the origin to place the player
 void findSpawn(int* x, int* y, int* z);
 
-// Genera terreno, decoración, estructuras y árboles de un chunk
+// Generates a chunk's terrain, decoration, structures and trees
 void generateChunk(Chunk* chunk);
 
-// Mundo de exposición: llano, con todos los árboles y bloques en fila
+// Showcase world: flat, with every tree and block on display
 extern bool showcaseWorld;
 #define SHOWCASE_GROUND (SEA_LEVEL + 2)

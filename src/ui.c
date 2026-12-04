@@ -9,7 +9,7 @@
 #include "../include/noise.h"
 #include "../include/camera.h"
 
-// ============ ESTADO ============
+// ============ STATE ============
 int  menuSelection  = 0;
 bool inSettingsMenu = false;
 bool showHud        = true;
@@ -22,14 +22,14 @@ void setFps(int fps) { currentFps = fps; }
 enum { MAIN_CONTINUE, MAIN_SETTINGS, MAIN_EXIT, MAIN_COUNT };
 enum { SET_COLLISIONS, SET_DAY_LENGTH, SET_RENDER_DIST, SET_CLOUDS, SET_RESET_TIME, SET_NEW_SEED, SET_BACK, SET_COUNT };
 
-static const char* MAIN_OPTIONS[MAIN_COUNT]    = { "Continuar", "Ajustes", "Salir" };
-static const char* SETTINGS_OPTIONS[SET_COUNT] = { "Colisiones", "Duracion del dia", "Distancia", "Nubes",
-                                                   "Reiniciar hora", "Nueva semilla", "Volver" };
-static const char* CLOUD_NAMES[CLOUD_MODE_COUNT] = { "VOXEL", "PLANAS", "NO" };
+static const char* MAIN_OPTIONS[MAIN_COUNT]    = { "Resume", "Settings", "Quit" };
+static const char* SETTINGS_OPTIONS[SET_COUNT] = { "Collisions", "Day length", "Render distance", "Clouds",
+                                                   "Reset time", "New seed", "Back" };
+static const char* CLOUD_NAMES[CLOUD_MODE_COUNT] = { "VOXEL", "FLAT", "OFF" };
 
 int menuOptionCount(void) { return inSettingsMenu ? SET_COUNT : MAIN_COUNT; }
 
-// ============ GEOMETRÍA 2D ============
+// ============ 2D GEOMETRY ============
 
 typedef struct { float x, y, r, g, b, a; } UIVertex;
 
@@ -46,7 +46,7 @@ static void quad(float x, float y, float w, float h, float r, float g, float b, 
     for (int i = 0; i < 6; i++) verts[vcount++] = v[IDX[i]];
 }
 
-// Fuente bitmap 5x7
+// 5x7 bitmap font
 static const unsigned char FONT[128][7] = {
     [' '] = {0x00,0x00,0x00,0x00,0x00,0x00,0x00},
     ['A'] = {0x0E,0x11,0x11,0x1F,0x11,0x11,0x11}, ['B'] = {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E},
@@ -96,7 +96,7 @@ static void textShadow(float x, float y, float px, const char* s, float r, float
     text(x, y, px, s, r, g, b, 1.0f);
 }
 
-// ============ DISEÑO DEL MENÚ ============
+// ============ MENU LAYOUT ============
 
 typedef struct { float x, y, w, h; } Rect;
 
@@ -140,7 +140,7 @@ bool menuClick(double x, double y) {
 
 static const char* settingValue(int option, char* buf, size_t size) {
     switch (option) {
-        case SET_COLLISIONS:  return collisionsEnabled ? "SI" : "NO";
+        case SET_COLLISIONS:  return collisionsEnabled ? "ON" : "OFF";
         case SET_DAY_LENGTH:  snprintf(buf, size, "%dS", (int)(fastDayNight ? FAST_DAY_DURATION : DAY_DURATION)); return buf;
         case SET_RENDER_DIST: snprintf(buf, size, "%d", currentRenderDistance); return buf;
         case SET_CLOUDS:      return CLOUD_NAMES[cloudMode];
@@ -158,7 +158,7 @@ static void buildMenu(void) {
     quad(p.x, p.y, p.w, MENU_TITLE_H, inSettingsMenu ? 0.20f : 0.18f, inSettingsMenu ? 0.32f : 0.24f,
          inSettingsMenu ? 0.24f : 0.40f, 1.0f);
 
-    const char* title = inSettingsMenu ? "AJUSTES" : "VOXEL WORLD";
+    const char* title = inSettingsMenu ? "SETTINGS" : "VOXEL WORLD";
     textShadow(p.x + (p.w - textWidth(title, 5.0f)) * 0.5f, p.y + (MENU_TITLE_H - 35.0f) * 0.5f, 5.0f, title, 1, 1, 1);
 
     const char** opts = inSettingsMenu ? SETTINGS_OPTIONS : MAIN_OPTIONS;
@@ -178,12 +178,12 @@ static void buildMenu(void) {
             text(r.x + r.w - w, r.y + (r.h - 21.0f) * 0.5f, 3.0f, val, 1, 1, 1, 1);
         }
     }
-    const char* help = "FLECHAS / RATON + ENTER";
+    const char* help = "ARROWS / MOUSE + ENTER";
     text(p.x + (p.w - textWidth(help, 2.0f)) * 0.5f, p.y + p.h - MENU_FOOTER + 10.0f, 2.0f, help, 0.65f, 0.68f, 0.75f, 1.0f);
 }
 
 static void buildHud(void) {
-    // Punto de mira
+    // Crosshair
     float cx = windowWidth * 0.5f, cy = windowHeight * 0.5f;
     quad(cx - 9, cy - 1, 18, 2, 1, 1, 1, 0.85f);
     quad(cx - 1, cy - 9, 2, 18, 1, 1, 1, 0.85f);
@@ -193,17 +193,17 @@ static void buildHud(void) {
     char lines[6][64];
     snprintf(lines[0], 64, "FPS %d", currentFps);
     snprintf(lines[1], 64, "XYZ %d / %d / %d", x, y, z);
-    snprintf(lines[2], 64, "BIOMA %s", biomeName(getBiomeAt(x, z)));
-    snprintf(lines[3], 64, "HORA %02d:%02d", (int)hours, (int)((hours - floorf(hours)) * 60.0f));
-    snprintf(lines[4], 64, "NUBES %s %d%%", CLOUD_NAMES[cloudMode], (int)(cloudCoverage() * 100.0f));
-    snprintf(lines[5], 64, "SEMILLA %u", seed);
+    snprintf(lines[2], 64, "BIOME %s", biomeName(getBiomeAt(x, z)));
+    snprintf(lines[3], 64, "TIME %02d:%02d", (int)hours, (int)((hours - floorf(hours)) * 60.0f));
+    snprintf(lines[4], 64, "CLOUDS %s %d%%", CLOUD_NAMES[cloudMode], (int)(cloudCoverage() * 100.0f));
+    snprintf(lines[5], 64, "SEED %u", seed);
 
     float maxW = 0;
     for (int i = 0; i < 6; i++) { float w = textWidth(lines[i], 2.0f); if (w > maxW) maxW = w; }
     quad(8, 8, maxW + 20, 6 * 20 + 12, 0, 0, 0, 0.35f);
     for (int i = 0; i < 6; i++) textShadow(18, 18 + i * 20.0f, 2.0f, lines[i], 1, 1, 1);
 
-    const char* help = "F1 HUD  F2 CAPTURA  K NUBES  T HORA  ESC MENU";
+    const char* help = "F1 HUD  F2 SCREENSHOT  K CLOUDS  T TIME  ESC MENU";
     text(10, windowHeight - 24.0f, 2.0f, help, 1, 1, 1, 0.55f);
 }
 
@@ -254,7 +254,7 @@ void renderUI(int fbWidth, int fbHeight) {
     glEnable(GL_CULL_FACE);
 }
 
-// ============ ACCIONES ============
+// ============ ACTIONS ============
 
 static void resumeGame(void) {
     gameState = GAME_PLAYING;
@@ -286,8 +286,8 @@ void executeMenuOption(void) {
             seed = hashMix((unsigned)time(NULL) ^ (unsigned)(glfwGetTime() * 1e6));
             int sx, sy, sz;
             findSpawn(&sx, &sy, &sz);
-            camera.position = vec3((float)sx + 0.5f, (float)sy + PLAYER_HEIGHT + 0.5f, (float)sz + 0.5f);
-            printf("Nueva semilla: %u\n", seed);
+            camera.position = vec3((float)sx + 0.5f, (float)sy + PLAYER_HEIGHT + 20.0f, (float)sz + 0.5f);
+            printf("New seed: %u\n", seed);
             resumeGame();
             break;
         }

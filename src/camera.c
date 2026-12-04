@@ -5,7 +5,7 @@
 #include "../include/lighting.h"
 #include "../include/ui.h"
 
-// ============ ESTADO ============
+// ============ STATE ============
 Camera camera;
 bool   keys[GLFW_KEY_LAST + 1] = {false};
 double lastMouseX = 0.0, lastMouseY = 0.0;
@@ -13,7 +13,7 @@ bool   firstMouse = true;
 bool   collisionsEnabled   = true;
 bool   screenshotRequested = false;
 
-// ============ CÁMARA ============
+// ============ CAMERA ============
 
 void initCamera(float x, float y, float z) {
     camera.position = vec3(x, y, z);
@@ -35,7 +35,7 @@ void updateCamera(void) {
     camera.right = normalize3(vec3(f.y * u.z - f.z * u.y, f.z * u.x - f.x * u.z, f.x * u.y - f.y * u.x));
 }
 
-// ============ COLISIONES ============
+// ============ COLLISIONS ============
 
 static bool boxHitsBlocks(float x, float y, float z) {
     float hw = PLAYER_WIDTH / 2.0f;
@@ -65,7 +65,7 @@ void lookAtPoint(float x, float y, float z) {
     updateCamera();
 }
 
-// Mueve eje a eje para poder deslizarse por las paredes
+// Moves one axis at a time so the player can slide along walls
 static void tryMove(float* x, float* y, float* z, float dx, float dy, float dz) {
     if (!checkCollision(*x + dx, *y, *z)) *x += dx;
     if (!checkCollision(*x, *y + dy, *z)) *y += dy;
@@ -129,7 +129,7 @@ static void rotateView(float dx, float dy) {
 }
 
 #ifdef __EMSCRIPTEN__
-// En el navegador el giro usa movementX/Y del pointer lock directamente
+// In the browser, looking around uses the pointer-lock movementX/Y directly
 static bool pointerLocked = false;
 
 static bool onWebMouseMove(int type, const EmscriptenMouseEvent* e, void* ud) {
@@ -141,7 +141,7 @@ static bool onWebMouseMove(int type, const EmscriptenMouseEvent* e, void* ud) {
 static bool onWebPointerLock(int type, const EmscriptenPointerlockChangeEvent* e, void* ud) {
     (void)type; (void)ud;
     pointerLocked = e->isActive;
-    // Esc libera el ratón en el navegador: se abre el menú
+    // Esc releases the mouse in the browser: open the menu
     if (!pointerLocked && gameState == GAME_PLAYING) openMenu(window);
     return false;
 }
@@ -189,9 +189,9 @@ void keyCallback(GLFWwindow* w, int key, int scancode, int action, int mods) {
     switch (key) {
         case GLFW_KEY_C:
             collisionsEnabled = !collisionsEnabled;
-            printf("Colisiones: %s\n", collisionsEnabled ? "SI" : "NO");
+            printf("Collisions: %s\n", collisionsEnabled ? "ON" : "OFF");
             break;
-        case GLFW_KEY_T:  setTimeOfDay(gameTime + 1.0f / 24.0f); break;   // +1 hora
+        case GLFW_KEY_T:  setTimeOfDay(gameTime + 1.0f / 24.0f); break;   // +1 hour
         case GLFW_KEY_K:  cloudMode = (CloudMode)((cloudMode + 1) % CLOUD_MODE_COUNT); break;
         case GLFW_KEY_F1: showHud = !showHud; break;
         case GLFW_KEY_F2: screenshotRequested = true; break;
@@ -203,7 +203,7 @@ void mouseCallback(GLFWwindow* w, double xpos, double ypos) {
     if (gameState == GAME_MENU) { menuHover(xpos, ypos); return; }
 
 #ifdef __EMSCRIPTEN__
-    return;   // Ver onWebMouseMove
+    return;   // See onWebMouseMove
 #endif
     if (firstMouse) {
         lastMouseX = xpos;

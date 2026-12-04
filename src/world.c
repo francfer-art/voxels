@@ -7,7 +7,7 @@
 static Chunk* slots[CHUNK_SLOTS][CHUNK_SLOTS];
 static int    pendingCount = 0;
 
-// ============ ALMACÉN ============
+// ============ STORAGE ============
 
 Chunk* getChunk(int cx, int cz) {
     Chunk* c = slots[floorMod(cx, CHUNK_SLOTS)][floorMod(cz, CHUNK_SLOTS)];
@@ -16,7 +16,7 @@ Chunk* getChunk(int cx, int cz) {
 
 static Chunk* createChunk(int cx, int cz) {
     Chunk* c = calloc(1, sizeof(Chunk));
-    if (!c) { fprintf(stderr, "Sin memoria para el chunk (%d, %d)\n", cx, cz); exit(1); }
+    if (!c) { fprintf(stderr, "Out of memory for chunk (%d, %d)\n", cx, cz); exit(1); }
     c->cx = cx;
     c->cz = cz;
     return c;
@@ -39,7 +39,7 @@ int loadedRenderDistance(void) {
 
 int pendingChunks(void) { return pendingCount; }
 
-// ============ ACCESO A BLOQUES ============
+// ============ BLOCK ACCESS ============
 
 static Chunk* chunkForBlock(int wx, int wz, int* lx, int* lz) {
     int cx = floorDiv(wx, CHUNK_SIZE), cz = floorDiv(wz, CHUNK_SIZE);
@@ -69,7 +69,7 @@ void setBlockAt(int wx, int wy, int wz, int type) {
     if (!c) return;
     c->blocks[lx][wy][lz] = (uint8_t)type;
     c->dirty = true;
-    // Los vecinos también cambian si el bloque está en el borde
+    // Neighbouring chunks change too when the block is on the border
     if (lx == 0)              markDirty(c->cx - 1, c->cz);
     if (lx == CHUNK_SIZE - 1) markDirty(c->cx + 1, c->cz);
     if (lz == 0)              markDirty(c->cx, c->cz - 1);
@@ -82,7 +82,7 @@ BiomeType getBiomeAt(int wx, int wz) {
     return c ? (BiomeType)c->biomes[lx][lz] : biomeAt(wx, wz);
 }
 
-// ============ AGUA ============
+// ============ WATER ============
 
 static int getWaterLevel(int wx, int wy, int wz) {
     if (wy < 0 || wy >= WORLD_HEIGHT) return 0;
@@ -102,8 +102,8 @@ static void setWater(int wx, int wy, int wz, int level) {
 
 static const int DIRS4[4][2] = { {1, 0}, {-1, 0}, {0, 1}, {0, -1} };
 
-// Simulación sencilla: las fuentes (nivel máximo) caen y se extienden;
-// el agua que fluye pierde un nivel por cada bloque horizontal.
+// Simple simulation: sources (maximum level) fall and spread;
+// flowing water loses one level per horizontal block.
 void updateWaterSimulation(void) {
     const int radius = 2;
     int pcx = floorDiv((int)floorf(camera.position.x), CHUNK_SIZE);
@@ -123,12 +123,12 @@ void updateWaterSimulation(void) {
                         if (level <= 1) continue;
                         int wx = x0 + x, wz = z0 + z;
 
-                        // Caer
+                        // Fall
                         if (y > 0 && getBlockAt(wx, y - 1, wz) == BLOCK_AIR) {
                             setWater(wx, y - 1, wz, level);
                             if (level < WATER_LEVEL_MAX) continue;
                         }
-                        // Extenderse
+                        // Spread
                         int next = (level == WATER_LEVEL_MAX) ? WATER_LEVEL_MAX - 1 : level - 1;
                         for (int d = 0; d < 4; d++) {
                             int nx = wx + DIRS4[d][0], nz = wz + DIRS4[d][1];
@@ -141,14 +141,14 @@ void updateWaterSimulation(void) {
     }
 }
 
-// ============ CARGA DE CHUNKS ============
+// ============ CHUNK LOADING ============
 
 static bool inRange(int cx, int cz, int pcx, int pcz, int rd) {
     return abs(cx - pcx) <= rd && abs(cz - pcz) <= rd;
 }
 
-// Una malla se construye cuando sus vecinos (dentro del rango) ya existen,
-// para ocultar bien las caras del borde y calcular la oclusión ambiental.
+// A mesh is built once its neighbours (within range) exist, so border faces
+// are hidden correctly and ambient occlusion can be computed.
 static bool neighborsReady(int cx, int cz, int pcx, int pcz, int rd) {
     for (int d = 0; d < 4; d++) {
         int nx = cx + DIRS4[d][0], nz = cz + DIRS4[d][1];
@@ -165,8 +165,8 @@ void updateChunks(void) {
     double deadline = glfwGetTime() + CHUNK_TIME_BUDGET;
     pendingCount = 0;
 
-    // Anillos concéntricos: lo más cercano primero. Se generan datos hasta
-    // rd + 1 para que las mallas del borde no tengan que rehacerse después.
+    // Concentric rings, nearest first. Data is generated up to rd + 1 so the
+    // border meshes never have to be rebuilt later.
     for (int ring = 0; ring <= rd + 1; ring++) {
         for (int dx = -ring; dx <= ring; dx++) {
             for (int dz = -ring; dz <= ring; dz++) {
@@ -181,7 +181,7 @@ void updateChunks(void) {
                     c = *slot = createChunk(cx, cz);
                     generateChunk(c);
                     genBudget--;
-                    // Los vecinos ya mallados se rehacen para cerrar su borde
+                    // Already-meshed neighbours are rebuilt to close their border
                     for (int d = 0; d < 4; d++) {
                         Chunk* n = getChunk(cx + DIRS4[d][0], cz + DIRS4[d][1]);
                         if (n && n->vao) n->dirty = true;

@@ -1,5 +1,5 @@
 # Makefile - Voxel World (C + OpenGL 3.3 + GLFW)
-# Probado en macOS con GLFW instalado vía Homebrew.
+# Tested on macOS with GLFW installed through Homebrew.
 
 CC      ?= clang
 CFLAGS  ?= -O2
@@ -19,7 +19,7 @@ BUILD    = build
 SRC      = $(wildcard src/*.c)
 OBJ      = $(SRC:src/%.c=$(BUILD)/%.o)
 
-# Herramienta de mapas: solo necesita la generación del mundo (sin OpenGL)
+# Map tool: only needs world generation (no OpenGL)
 MAP_TOOL = $(BUILD)/worldmap
 MAP_SRC  = tools/worldmap.c src/noise.c src/terrain.c src/trees.c src/structures.c src/blocks.c src/image.c
 
@@ -45,15 +45,15 @@ run: $(TARGET)
 map: $(MAP_TOOL)
 	./$(MAP_TOOL) --seed 1234 --size 3072 --scale 3 --out worldmap.png --stats
 
-# Regenera las imágenes del README (ver tools/screenshots.sh)
+# Re-renders the README images (see tools/screenshots.sh)
 screenshots: $(TARGET) $(MAP_TOOL)
 	./tools/screenshots.sh
 
-# Vídeos de docs/ (necesita ffmpeg; ver tools/videos.sh)
+# Videos in docs/ (needs ffmpeg; see tools/videos.sh)
 videos: $(TARGET)
 	./tools/videos.sh
 
-# ============ VERSIÓN WEB (Emscripten -> WebAssembly + WebGL 2) ============
+# ============ WEB BUILD (Emscripten -> WebAssembly + WebGL 2) ============
 WEB_OUT   = $(BUILD)/web
 WEB_FLAGS = -O3 -std=gnu11 -Iinclude \
             -sUSE_GLFW=3 -sUSE_ZLIB=1 \
@@ -79,14 +79,14 @@ install-deps:
 	brew install glfw
 
 help:
-	@echo "make              Compilar"
-	@echo "make run          Compilar y ejecutar"
-	@echo "make map          Generar un mapa de biomas (worldmap.png)"
-	@echo "make screenshots  Regenerar las imágenes de docs/"
-	@echo "make videos       Regenerar los vídeos y GIF de docs/ (ffmpeg)"
-	@echo "make web          Compilar la versión web en build/web (emscripten)"
-	@echo "make serve        Compilar la versión web y servirla en http://localhost:8080"
-	@echo "make clean        Borrar binarios"
-	@echo "make install-deps Instalar GLFW con Homebrew"
+	@echo "make              Build"
+	@echo "make run          Build and run"
+	@echo "make map          Write a biome map (worldmap.png)"
+	@echo "make screenshots  Re-render the images in docs/"
+	@echo "make videos       Re-record the videos and GIFs in docs/ (ffmpeg)"
+	@echo "make web          Build the web version into build/web (emscripten)"
+	@echo "make serve        Build the web version and serve it at http://localhost:8080"
+	@echo "make clean        Remove build output"
+	@echo "make install-deps Install GLFW with Homebrew"
 
 -include $(OBJ:.o=.d)

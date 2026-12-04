@@ -4,7 +4,7 @@
 #include "../include/terrain.h"
 #include "../include/worldgen.h"
 
-// Cada campo de ruido usa su propia "sal" para no correlacionarse con los demás
+// Each noise field uses its own "salt" so it does not correlate with the others
 enum {
     SALT_CONT = 11, SALT_HILLS, SALT_MOUNT, SALT_RIDGE, SALT_RIVER,
     SALT_TEMP, SALT_HUMID, SALT_WEIRD, SALT_SURFACE, SALT_ORE,
@@ -16,10 +16,10 @@ static inline float smooth01(float e0, float e1, float x) {
     return t * t * (3.0f - 2.0f * t);
 }
 
-// ============ CLIMA Y ALTURA ============
+// ============ CLIMATE AND HEIGHT ============
 
 typedef struct {
-    float cont;    // "Continentalidad": < 0 océano, > 0 tierra
+    float cont;    // "Continentalness": < 0 ocean, > 0 land
     float temp, humid, weird;
     float river, swamp, mountain;
 } Climate;
@@ -50,14 +50,14 @@ static int heightFromClimate(float x, float z, const Climate* c) {
     float ridge = ridged2(x * 0.0085f, z * 0.0085f, 4, SALT_RIDGE);
     float h     = base + hills + c->mountain * powf(ridge, 1.5f) * 55.0f;
 
-    h = lerpf(h, (float)SEA_LEVEL + 0.3f, c->swamp * 0.85f);       // Pantanos: llanos y encharcados
-    h = lerpf(h, (float)SEA_LEVEL - 3.0f, c->river);               // Ríos
+    h = lerpf(h, (float)SEA_LEVEL + 0.3f, c->swamp * 0.85f);       // Swamps: flat and waterlogged
+    h = lerpf(h, (float)SEA_LEVEL - 3.0f, c->river);               // Rivers
 
     return (int)clampf(floorf(h), 4.0f, (float)(WORLD_HEIGHT - 12));
 }
 
 static BiomeType classify(int h, const Climate* c) {
-    float temp = c->temp - fmaxf(0.0f, (float)(h - SEA_LEVEL - 16)) * 0.012f;  // Más frío en altura
+    float temp = c->temp - fmaxf(0.0f, (float)(h - SEA_LEVEL - 16)) * 0.012f;  // Colder at altitude
 
     if (h < SEA_LEVEL) {
         if (c->river > 0.45f) return BIOME_RIVER;
@@ -107,7 +107,7 @@ BiomeType biomeAt(int wx, int wz) {
     return sampleColumn(wx, wz).biome;
 }
 
-// ============ DATOS DE BIOMAS ============
+// ============ BIOME DATA ============
 
 typedef struct {
     const char* name;
@@ -117,22 +117,22 @@ typedef struct {
 } BiomeInfo;
 
 static const BiomeInfo BIOME_INFO[BIOME_COUNT] = {
-    [BIOME_OCEAN]         = {"OCEANO",         {0.45f,0.70f,0.30f}, {0.35f,0.60f,0.22f}, {0.13f,0.30f,0.62f}},
-    [BIOME_RIVER]         = {"RIO",         {0.45f,0.70f,0.30f}, {0.35f,0.60f,0.22f}, {0.25f,0.48f,0.85f}},
-    [BIOME_BEACH]         = {"PLAYA",         {0.55f,0.75f,0.30f}, {0.40f,0.62f,0.22f}, {0.93f,0.87f,0.62f}},
-    [BIOME_PLAINS]        = {"LLANURA",        {0.49f,0.75f,0.26f}, {0.35f,0.62f,0.18f}, {0.55f,0.78f,0.33f}},
-    [BIOME_FOREST]        = {"BOSQUE",        {0.40f,0.68f,0.22f}, {0.28f,0.56f,0.15f}, {0.18f,0.52f,0.18f}},
-    [BIOME_BIRCH_FOREST]  = {"ABEDULAR",  {0.50f,0.74f,0.32f}, {0.42f,0.64f,0.26f}, {0.42f,0.66f,0.30f}},
-    [BIOME_AUTUMN_FOREST] = {"BOSQUE OTONAL", {0.62f,0.66f,0.25f}, {0.80f,0.52f,0.15f}, {0.85f,0.48f,0.15f}},
-    [BIOME_CHERRY_GROVE]  = {"CEREZAL",  {0.52f,0.78f,0.36f}, {0.40f,0.66f,0.26f}, {0.96f,0.66f,0.80f}},
+    [BIOME_OCEAN]         = {"OCEAN",         {0.45f,0.70f,0.30f}, {0.35f,0.60f,0.22f}, {0.13f,0.30f,0.62f}},
+    [BIOME_RIVER]         = {"RIVER",         {0.45f,0.70f,0.30f}, {0.35f,0.60f,0.22f}, {0.25f,0.48f,0.85f}},
+    [BIOME_BEACH]         = {"BEACH",         {0.55f,0.75f,0.30f}, {0.40f,0.62f,0.22f}, {0.93f,0.87f,0.62f}},
+    [BIOME_PLAINS]        = {"PLAINS",        {0.49f,0.75f,0.26f}, {0.35f,0.62f,0.18f}, {0.55f,0.78f,0.33f}},
+    [BIOME_FOREST]        = {"FOREST",        {0.40f,0.68f,0.22f}, {0.28f,0.56f,0.15f}, {0.18f,0.52f,0.18f}},
+    [BIOME_BIRCH_FOREST]  = {"BIRCH FOREST",  {0.50f,0.74f,0.32f}, {0.42f,0.64f,0.26f}, {0.42f,0.66f,0.30f}},
+    [BIOME_AUTUMN_FOREST] = {"AUTUMN FOREST", {0.62f,0.66f,0.25f}, {0.80f,0.52f,0.15f}, {0.85f,0.48f,0.15f}},
+    [BIOME_CHERRY_GROVE]  = {"CHERRY GROVE",  {0.52f,0.78f,0.36f}, {0.40f,0.66f,0.26f}, {0.96f,0.66f,0.80f}},
     [BIOME_TAIGA]         = {"TAIGA",         {0.40f,0.60f,0.33f}, {0.24f,0.44f,0.26f}, {0.20f,0.40f,0.32f}},
-    [BIOME_SNOWY]         = {"TUNDRA NEVADA",  {0.50f,0.65f,0.55f}, {0.36f,0.52f,0.42f}, {0.92f,0.95f,0.98f}},
-    [BIOME_DESERT]        = {"DESIERTO",        {0.75f,0.70f,0.40f}, {0.62f,0.62f,0.32f}, {0.96f,0.84f,0.50f}},
+    [BIOME_SNOWY]         = {"SNOWY TUNDRA",  {0.50f,0.65f,0.55f}, {0.36f,0.52f,0.42f}, {0.92f,0.95f,0.98f}},
+    [BIOME_DESERT]        = {"DESERT",        {0.75f,0.70f,0.40f}, {0.62f,0.62f,0.32f}, {0.96f,0.84f,0.50f}},
     [BIOME_BADLANDS]      = {"BADLANDS",      {0.72f,0.62f,0.38f}, {0.60f,0.55f,0.30f}, {0.78f,0.40f,0.20f}},
-    [BIOME_SAVANNA]       = {"SABANA",       {0.74f,0.72f,0.33f}, {0.58f,0.62f,0.22f}, {0.74f,0.72f,0.33f}},
-    [BIOME_JUNGLE]        = {"JUNGLA",        {0.30f,0.75f,0.15f}, {0.20f,0.62f,0.10f}, {0.10f,0.62f,0.10f}},
-    [BIOME_SWAMP]         = {"PANTANO",         {0.40f,0.50f,0.25f}, {0.33f,0.44f,0.20f}, {0.30f,0.38f,0.25f}},
-    [BIOME_MOUNTAINS]     = {"CORDILLERA",     {0.45f,0.62f,0.38f}, {0.30f,0.50f,0.28f}, {0.55f,0.55f,0.58f}},
+    [BIOME_SAVANNA]       = {"SAVANNA",       {0.74f,0.72f,0.33f}, {0.58f,0.62f,0.22f}, {0.74f,0.72f,0.33f}},
+    [BIOME_JUNGLE]        = {"JUNGLE",        {0.30f,0.75f,0.15f}, {0.20f,0.62f,0.10f}, {0.10f,0.62f,0.10f}},
+    [BIOME_SWAMP]         = {"SWAMP",         {0.40f,0.50f,0.25f}, {0.33f,0.44f,0.20f}, {0.30f,0.38f,0.25f}},
+    [BIOME_MOUNTAINS]     = {"MOUNTAINS",     {0.45f,0.62f,0.38f}, {0.30f,0.50f,0.28f}, {0.55f,0.55f,0.58f}},
 };
 
 const char* biomeName(BiomeType b)                   { return BIOME_INFO[b].name; }
@@ -140,7 +140,7 @@ void biomeGrassColor(BiomeType b, float out[3])      { memcpy(out, BIOME_INFO[b]
 void biomeFoliageColor(BiomeType b, float out[3])    { memcpy(out, BIOME_INFO[b].foliage, sizeof(float) * 3); }
 void biomeMapColor(BiomeType b, float out[3])        { memcpy(out, BIOME_INFO[b].map,     sizeof(float) * 3); }
 
-// ============ SUPERFICIE ============
+// ============ SURFACE ============
 
 typedef struct {
     uint8_t top, filler, deep;
@@ -181,7 +181,7 @@ static Surface surfaceFor(const Column* col, int slope, int wx, int wz) {
             break;
         case BIOME_BADLANDS:
             s.top = (h < SEA_LEVEL + 12 && slope < 3) ? BLOCK_RED_SAND : badlandsBand(wx, h - 1, wz);
-            s.filler = BLOCK_TERRACOTTA; s.fillerDepth = 16;  // Se sustituye por bandas
+            s.filler = BLOCK_TERRACOTTA; s.fillerDepth = 16;  // Replaced by the bands
             break;
         case BIOME_SNOWY:
             s.top = BLOCK_SNOW;
@@ -207,19 +207,19 @@ static Surface surfaceFor(const Column* col, int slope, int wx, int wz) {
             break;
     }
 
-    // Acantilados: roca desnuda en pendientes fuertes
+    // Cliffs: bare rock on steep slopes
     bool sandy = col->biome == BIOME_DESERT || col->biome == BIOME_BADLANDS ||
                  col->biome == BIOME_BEACH  || col->biome == BIOME_OCEAN || col->biome == BIOME_RIVER;
     if (slope >= 4 && !sandy) { s.top = BLOCK_STONE; s.filler = BLOCK_STONE; }
     if (col->biome == BIOME_DESERT && slope >= 4) s.top = BLOCK_SANDSTONE;
-    // Cumbres nevadas en cualquier bioma
+    // Snowy peaks in any biome
     if (h >= SEA_LEVEL + 46 && col->biome != BIOME_DESERT && col->biome != BIOME_BADLANDS)
         s.top = BLOCK_SNOW;
     return s;
 }
 
 static uint8_t stoneOrOre(int wx, int y, int wz) {
-    // Vetas en grupos de 2x2x2 para que se vean como filones
+    // Ores in 2x2x2 clusters so they read as veins
     float cluster = hashToUnit(hash3i(wx >> 1, y >> 1, wz >> 1, SALT_ORE));
     if (hashToUnit(hash3i(wx, y, wz, SALT_ORE + 1)) > 0.7f) return BLOCK_STONE;
     if (y < 16 && cluster < 0.004f) return BLOCK_DIAMOND_ORE;
@@ -229,7 +229,7 @@ static uint8_t stoneOrOre(int wx, int y, int wz) {
     return BLOCK_STONE;
 }
 
-// ============ DECORACIÓN (plantas sueltas) ============
+// ============ DECORATION (single plants) ============
 
 static const uint8_t MEADOW_FLOWERS[] = {
     BLOCK_FLOWER_RED, BLOCK_FLOWER_YELLOW, BLOCK_FLOWER_BLUE,
@@ -248,7 +248,7 @@ static void decorateColumn(GenCtx* g, int wx, int wz, const Column* col, uint8_t
     bool grassy = top == BLOCK_GRASS || top == BLOCK_PODZOL || top == BLOCK_MOSS || top == BLOCK_MUD;
     bool sandy  = top == BLOCK_SAND  || top == BLOCK_RED_SAND;
 
-    // Caña de azúcar junto al agua
+    // Sugar cane next to water
     if (nearWater && (grassy || sandy) && r < 0.18f) {
         int hgt = 1 + (int)(r2 * 3.0f);
         for (int i = 0; i < hgt; i++) genSet(g, wx, y + i, wz, BLOCK_SUGAR_CANE);
@@ -266,7 +266,7 @@ static void decorateColumn(GenCtx* g, int wx, int wz, const Column* col, uint8_t
     }
     if (!grassy) return;
 
-    // Prados de flores: manchas de un mismo color
+    // Flower meadows: patches of a single colour
     float meadow  = perlin2(wx * 0.045f, wz * 0.045f, SALT_FLOWERS);
     int   flowerC = (int)((perlin2(wx * 0.02f, wz * 0.02f, SALT_FLOWER_COLOR) + 1.0f) * 3.0f);
     uint8_t meadowFlower = MEADOW_FLOWERS[flowerC < 0 ? 0 : (flowerC > 5 ? 5 : flowerC)];
@@ -304,11 +304,11 @@ static void decorateColumn(GenCtx* g, int wx, int wz, const Column* col, uint8_t
     if (r < (acc += grass))    { genSet(g, wx, y, wz, BLOCK_TALL_GRASS); return; }
 }
 
-// ============ MUNDO DE EXPOSICIÓN ============
+// ============ SHOWCASE WORLD ============
 
 bool showcaseWorld = false;
 
-// Árboles en tres filas de seis (z = 0, 15, 30) y bloques en una rejilla (z >= 46)
+// Trees in three rows of six (z = 0, 15, 30) and blocks in a grid (z >= 46)
 static void generateShowcase(Chunk* chunk, GenCtx* g) {
     const int G = SHOWCASE_GROUND;
     for (int x = 0; x < CHUNK_SIZE; x++)
@@ -335,7 +335,7 @@ static void generateShowcase(Chunk* chunk, GenCtx* g) {
     }
 }
 
-// ============ GENERACIÓN DEL CHUNK ============
+// ============ CHUNK GENERATION ============
 
 void generateChunk(Chunk* chunk) {
     GenCtx g = { chunk, chunk->cx * CHUNK_SIZE, chunk->cz * CHUNK_SIZE };
@@ -347,7 +347,7 @@ void generateChunk(Chunk* chunk) {
         return;
     }
 
-    // Alturas con un borde de 1 bloque para calcular pendientes
+    // Heights with a 1-block border to compute slopes
     int heights[CHUNK_SIZE + 2][CHUNK_SIZE + 2];
     for (int x = -1; x <= CHUNK_SIZE; x++)
         for (int z = -1; z <= CHUNK_SIZE; z++)
@@ -356,7 +356,7 @@ void generateChunk(Chunk* chunk) {
     Column  cols[CHUNK_SIZE][CHUNK_SIZE];
     uint8_t tops[CHUNK_SIZE][CHUNK_SIZE];
 
-    // 1) Terreno base
+    // 1) Base terrain
     for (int x = 0; x < CHUNK_SIZE; x++) {
         for (int z = 0; z < CHUNK_SIZE; z++) {
             int wx = g.x0 + x, wz = g.z0 + z;
@@ -392,7 +392,7 @@ void generateChunk(Chunk* chunk) {
         }
     }
 
-    // 2) Plantas sueltas
+    // 2) Single plants
     for (int x = 0; x < CHUNK_SIZE; x++) {
         for (int z = 0; z < CHUNK_SIZE; z++) {
             int h = cols[x][z].height;
@@ -403,7 +403,7 @@ void generateChunk(Chunk* chunk) {
         }
     }
 
-    // 3) Estructuras (incluye las de chunks vecinos que se solapan con este)
+    // 3) Structures (including those of neighbouring chunks that overlap this one)
     Structure structs[16];
     int margin = 8 + STRUCT_MAX_RADIUS;
     int numStructs = findStructures(g.x0 - margin, g.z0 - margin,
@@ -411,10 +411,10 @@ void generateChunk(Chunk* chunk) {
                                     structs, 16);
     for (int i = 0; i < numStructs; i++) buildStructure(&g, &structs[i]);
 
-    // 4) Árboles
+    // 4) Trees
     placeTrees(&g, structs, numStructs);
 
-    // 5) Niveles de agua iniciales
+    // 5) Initial water levels
     for (int x = 0; x < CHUNK_SIZE; x++)
         for (int y = 0; y < WORLD_HEIGHT; y++)
             for (int z = 0; z < CHUNK_SIZE; z++)

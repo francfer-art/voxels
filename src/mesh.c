@@ -5,7 +5,7 @@
 #include "../include/terrain.h"
 #include "../include/noise.h"
 
-// ============ BUFFER DE VÉRTICES ============
+// ============ VERTEX BUFFER ============
 
 typedef struct {
     Vertex* data;
@@ -16,24 +16,24 @@ static void vbPush(VertexBuffer* b, const Vertex* v) {
     if (b->count == b->capacity) {
         b->capacity = b->capacity ? b->capacity * 2 : 4096;
         b->data = realloc(b->data, (size_t)b->capacity * sizeof(Vertex));
-        if (!b->data) { fprintf(stderr, "Sin memoria al mallar\n"); exit(1); }
+        if (!b->data) { fprintf(stderr, "Out of memory while meshing\n"); exit(1); }
     }
     b->data[b->count++] = *v;
 }
 
-// Reutilizados entre llamadas para no reservar memoria en cada chunk
+// Reused between calls so memory is not allocated for every chunk
 static VertexBuffer solidBuf, waterBuf, plantBuf, glassBuf, faceBuf[6];
 
 // ============ GL ============
 
-// Índices 0,1,2, 0,2,3 de cada quad, compartidos por todas las mallas
+// Indices 0,1,2, 0,2,3 of every quad, shared by all meshes
 #define MAX_QUADS (1 << 19)
 static GLuint quadEbo = 0;
 
 static void ensureQuadIndices(void) {
     if (quadEbo) return;
     uint32_t* idx = malloc(sizeof(uint32_t) * 6 * MAX_QUADS);
-    if (!idx) { fprintf(stderr, "Sin memoria para los índices\n"); exit(1); }
+    if (!idx) { fprintf(stderr, "Out of memory for the index buffer\n"); exit(1); }
     for (uint32_t q = 0; q < MAX_QUADS; q++) {
         uint32_t b = q * 4, *o = &idx[q * 6];
         o[0] = b; o[1] = b + 1; o[2] = b + 2; o[3] = b; o[4] = b + 2; o[5] = b + 3;
@@ -70,7 +70,7 @@ void drawQuads(GLuint vao, int vertexCount) {
 void drawChunkSolid(const Chunk* c, Vec3 eye) {
     if (!c->vao || c->vertexCount == 0) return;
     float x0 = (float)(c->cx * CHUNK_SIZE), z0 = (float)(c->cz * CHUNK_SIZE);
-    // Orden de FACE_N: +Z, -Z, +X, -X, +Y, -Y
+    // FACE_N order: +Z, -Z, +X, -X, +Y, -Y
     bool visible[6] = {
         eye.z > z0, eye.z < z0 + CHUNK_SIZE,
         eye.x > x0, eye.x < x0 + CHUNK_SIZE,
@@ -82,7 +82,7 @@ void drawChunkSolid(const Chunk* c, Vec3 eye) {
     for (int f = 0; f < 6; f++) {
         int first = c->faceStart[f], count = c->faceStart[f + 1] - first;
         if (!visible[f] || count == 0) continue;
-        // Une rangos contiguos en una sola llamada
+        // Merge contiguous ranges into a single draw
         if (n > 0 && (intptr_t)offsets[n - 1] / (int)sizeof(uint32_t) / 6 * 4 + counts[n - 1] / 6 * 4 == first) {
             counts[n - 1] += count / 4 * 6;
             continue;
@@ -107,7 +107,7 @@ void uploadVertices(GLuint* vao, GLuint* vbo, const Vertex* verts, int count) {
         glGenBuffers(1, vbo);
         glBindVertexArray(*vao);
         glBindBuffer(GL_ARRAY_BUFFER, *vbo);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadEbo);   // Forma parte del estado del VAO
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadEbo);   // Part of the VAO state
         setupVertexAttribs();
     }
     glBindVertexArray(*vao);
@@ -125,9 +125,9 @@ void freeChunkMesh(Chunk* c) {
     c->vertexCount = c->waterVertexCount = c->plantVertexCount = c->glassVertexCount = 0;
 }
 
-// ============ GEOMETRÍA DE CARAS ============
-// Para cada cara: normal N, ejes tangentes U y V (U x V = N, orden CCW visto
-// desde fuera) y la esquina de origen O dentro del cubo unidad.
+// ============ FACE GEOMETRY ============
+// For each face: normal N, tangent axes U and V (U x V = N, CCW order seen
+// from outside) and the origin corner O inside the unit cube.
 static const int FACE_N[6][3] = { {0,0,1}, {0,0,-1}, {1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0} };
 static const int FACE_U[6][3] = { {1,0,0}, {-1,0,0}, {0,0,-1}, {0,0,1}, {1,0,0}, {1,0,0} };
 static const int FACE_V[6][3] = { {0,1,0}, {0,1,0},  {0,1,0},  {0,1,0}, {0,0,-1}, {0,0,1} };
@@ -135,7 +135,7 @@ static const int FACE_O[6][3] = { {0,0,1}, {1,0,0},  {1,0,1},  {0,0,0}, {0,1,1},
 static const int CORNER_UV[4][2] = { {0,0}, {1,0}, {1,1}, {0,1} };
 static const float AO_CURVE[4] = { 0.40f, 0.60f, 0.80f, 1.0f };
 
-// Bloque vecino (puede estar en otro chunk)
+// Neighbouring block (may be in another chunk)
 static inline int neighborBlock(const Chunk* c, int x, int y, int z) {
     if (y < 0) return BLOCK_STONE;
     if (y >= WORLD_HEIGHT) return BLOCK_AIR;
@@ -148,8 +148,8 @@ static inline bool occludes(const Chunk* c, int x, int y, int z) {
 }
 
 static void emitQuad(VertexBuffer* buf, Vertex v[4], const float ao[4]) {
-    // Los índices parten el quad por la diagonal 0-2. Empezar en el vértice 1
-    // gira la diagonal (1-3) para que la oclusión se interpole sin artefactos.
+    // The indices split the quad along the 0-2 diagonal. Starting at vertex 1
+    // flips it to 1-3 so ambient occlusion interpolates without artefacts.
     int start = (ao[0] + ao[2] < ao[1] + ao[3]) ? 1 : 0;
     for (int i = 0; i < 4; i++) vbPush(buf, &v[(start + i) & 3]);
 }
@@ -170,7 +170,7 @@ static void emitCubeFace(const Chunk* c, int x, int y, int z, int face,
         float py = (float)(O[1] + su * U[1] + sv * V[1]);
         float pz = (float)(O[2] + su * U[2] + sv * V[2]);
 
-        // Oclusión ambiental: dos laterales y la diagonal delante de la cara
+        // Ambient occlusion: two sides and the diagonal in front of the face
         int du = su ? 1 : -1, dv = sv ? 1 : -1;
         int bx = x + N[0], by = y + N[1], bz = z + N[2];
         bool s1 = occludes(c, bx + du * U[0], by + du * U[1], bz + du * U[2]);
@@ -188,11 +188,11 @@ static void emitCross(const Chunk* c, int x, int y, int z, const float col[3], i
     float wx = (float)(c->cx * CHUNK_SIZE + x), wz = (float)(c->cz * CHUNK_SIZE + z);
     uint32_t h = hash3i((int)wx, y, (int)wz, 99);
     float jx = (hashToUnit(h) - 0.5f) * 0.3f, jz = (hashToUnit(hashMix(h)) - 0.5f) * 0.3f;
-    float s  = 0.12f;   // Margen para que la X quede dentro del bloque
+    float s  = 0.12f;   // Margin that keeps the X inside the block
     float ax[2][2] = { {s, s}, {1.0f - s, 1.0f - s} };
     float bx[2][2] = { {1.0f - s, s}, {s, 1.0f - s} };
 
-    // Dos planos en X; se dibujan sin culling, así que basta una cara por plano
+    // Two planes in an X; drawn without culling, so one face per plane is enough
     for (int q = 0; q < 2; q++) {
         float (*p)[2] = q ? bx : ax;
         float x0 = p[0][0], z0 = p[0][1], x1 = p[1][0], z1 = p[1][1];
@@ -212,7 +212,7 @@ static void emitWater(const Chunk* c, int x, int y, int z) {
     bool waterAbove = above == BLOCK_WATER;
     float topY      = waterAbove ? 1.0f : 0.875f;
 
-    // Profundidad hasta el fondo (se pasa al shader en el canal rojo)
+    // Depth down to the bottom (passed to the shader in the red channel)
     int depth = 1;
     while (depth < 16 && y - depth >= 0 && c->blocks[x][y - depth][z] == BLOCK_WATER) depth++;
     float col[3] = { (float)depth / 16.0f, 0.0f, 0.0f };
@@ -237,7 +237,7 @@ static void emitWater(const Chunk* c, int x, int y, int z) {
     }
 }
 
-// ============ CONSTRUCCIÓN DE LA MALLA ============
+// ============ MESH BUILDING ============
 
 void buildChunkMesh(Chunk* c) {
     if (!c->generated) return;
@@ -249,7 +249,7 @@ void buildChunkMesh(Chunk* c) {
     int minY = WORLD_HEIGHT, maxY = 0;
     c->lightCount  = 0;
 
-    // Tintes del bioma por columna
+    // Biome tints per column
     float grassTint[CHUNK_SIZE][CHUNK_SIZE][3], leafTint[CHUNK_SIZE][CHUNK_SIZE][3];
     for (int x = 0; x < CHUNK_SIZE; x++)
         for (int z = 0; z < CHUNK_SIZE; z++) {
@@ -273,7 +273,7 @@ void buildChunkMesh(Chunk* c) {
                 if (info->flags & BF_TINT_GRASS)   memcpy(col, grassTint[x][z], sizeof(col));
                 if (info->flags & BF_TINT_FOLIAGE) memcpy(col, leafTint[x][z],  sizeof(col));
 
-                // Pequeña variación de tono por bloque
+                // Slight per-block colour variation
                 int wx = c->cx * CHUNK_SIZE + x, wz = c->cz * CHUNK_SIZE + z;
                 float var = (hashToUnit(hash3i(wx, y, wz, 7)) - 0.5f) * ((info->flags & BF_LEAVES) ? 0.12f : 0.06f);
                 for (int i = 0; i < 3; i++) col[i] = clampf(col[i] * (1.0f + var), 0.0f, 1.0f);
@@ -287,8 +287,8 @@ void buildChunkMesh(Chunk* c) {
                     const int* N = FACE_N[face];
                     int nb = neighborBlock(c, x + N[0], y + N[1], z + N[2]);
                     if (isOpaqueBlock(nb)) continue;
-                    if (nb == type && !(info->flags & BF_OPAQUE)) continue;   // Cristal junto a cristal
-                    if (info->material == MAT_GLASS) {   // Va al pase de recortes
+                    if (nb == type && !(info->flags & BF_OPAQUE)) continue;   // Glass next to glass
+                    if (info->material == MAT_GLASS) {   // Goes to the cut-out pass
                         emitCubeFace(c, x, y, z, face, col, info->material, &glassBuf);
                         continue;
                     }
@@ -300,7 +300,7 @@ void buildChunkMesh(Chunk* c) {
         }
     }
 
-    // Caras sólidas agrupadas por dirección (ver drawChunkSolid)
+    // Solid faces grouped by direction (see drawChunkSolid)
     for (int f = 0; f < 6; f++) {
         c->faceStart[f] = solidBuf.count;
         for (int i = 0; i < faceBuf[f].count; i++) vbPush(&solidBuf, &faceBuf[f].data[i]);

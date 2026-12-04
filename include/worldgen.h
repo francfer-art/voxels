@@ -1,7 +1,7 @@
 #pragma once
 #include "gen.h"
 
-// ============ ÁRBOLES ============
+// ============ TREES ============
 typedef enum {
     TREE_OAK = 0,
     TREE_BIG_OAK,
@@ -26,7 +26,7 @@ typedef enum {
 const char* treeName(TreeKind kind);
 void growTree(GenCtx* g, TreeKind kind, int wx, int wy, int wz, Rng* rng);
 
-// ============ ESTRUCTURAS ============
+// ============ STRUCTURES ============
 typedef enum {
     STRUCT_NONE = 0,
     STRUCT_VILLAGE,
@@ -47,22 +47,22 @@ typedef enum {
     STRUCT_TYPE_COUNT
 } StructureType;
 
-#define STRUCT_CELL_SIZE 112   // Una estructura como máximo por celda de 112x112 bloques
-#define STRUCT_MAX_RADIUS 26   // Radio máximo de cualquier estructura
+#define STRUCT_CELL_SIZE 112   // At most one structure per 112x112-block cell
+#define STRUCT_MAX_RADIUS 26   // Maximum radius of any structure
 
 typedef struct {
     StructureType type;
-    int x, y, z;           // Centro (y = altura del suelo)
-    int rot;               // Rotación 0..3
+    int x, y, z;           // Centre (y = ground height)
+    int rot;               // Rotation 0..3
     uint32_t rnd;
 } Structure;
 
 const char* structureName(StructureType type);
 
-// Devuelve las estructuras cuyo radio toca el rectángulo [minX,maxX]x[minZ,maxZ]
+// Returns the structures whose radius touches the rectangle [minX,maxX]x[minZ,maxZ]
 int  findStructures(int minX, int minZ, int maxX, int maxZ, Structure* out, int maxOut);
 void buildStructure(GenCtx* g, const Structure* s);
 bool structureCovers(const Structure* s, int wx, int wz, int margin);
 
-// Árboles del chunk (evita las zonas ocupadas por estructuras)
+// Places the chunk's trees (avoiding areas covered by structures)
 void placeTrees(GenCtx* g, const Structure* structs, int numStructs);

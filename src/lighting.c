@@ -1,7 +1,7 @@
 #include "../include/types.h"
 #include "../include/lighting.h"
 
-// ============ ESTADO GLOBAL DE ILUMINACIÓN ============
+// ============ GLOBAL LIGHTING STATE ============
 float gameTime        = 0.08f;
 float nightFactor     = 0.0f;
 Vec3  sunDirection    = {{{0.5f, 0.8f, 0.3f}}};
@@ -65,22 +65,22 @@ Mat4 mat4Mul(const Mat4* a, const Mat4* b) {
     return r;
 }
 
-// ============ CICLO DÍA/NOCHE ============
+// ============ DAY/NIGHT CYCLE ============
 
 static Vec3 mix3(Vec3 a, Vec3 b, float t) {
     return (Vec3){{{ lerpf(a.x, b.x, t), lerpf(a.y, b.y, t), lerpf(a.z, b.z, t) }}};
 }
 
 static void recomputeLighting(void) {
-    // gameTime: 0 = amanecer, 0.25 = mediodía, 0.5 = atardecer, 0.75 = medianoche
+    // gameTime: 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight
     float a = gameTime * 2.0f * (float)M_PI;
     sunDirection = v3norm((Vec3){{{ -cosf(a), sinf(a), 0.25f }}});
 
     float h = sunDirection.y;
     isNight     = h < 0.0f;
     nightFactor = clampf((0.08f - h) / 0.28f, 0.0f, 1.0f);
-    float day   = clampf(h / 0.35f, 0.0f, 1.0f);           // 0 en el horizonte, 1 a pleno día
-    float dusk  = clampf(1.0f - fabsf(h) / 0.35f, 0.0f, 1.0f);  // Máximo en amanecer/atardecer
+    float day   = clampf(h / 0.35f, 0.0f, 1.0f);           // 0 at the horizon, 1 in full daylight
+    float dusk  = clampf(1.0f - fabsf(h) / 0.35f, 0.0f, 1.0f);  // Peaks at sunrise/sunset
 
     const Vec3 NOON_LIGHT  = {{{1.00f, 0.97f, 0.92f}}}, DUSK_LIGHT  = {{{1.00f, 0.62f, 0.32f}}};
     const Vec3 NIGHT_LIGHT = {{{0.42f, 0.48f, 0.70f}}};

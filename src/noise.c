@@ -22,7 +22,7 @@ uint32_t hash3i(int x, int y, int z, uint32_t salt) {
     return hashMix(h ^ (uint32_t)y * 0xCB1AB31FU);
 }
 
-// ============ RUIDO PERLIN 2D ============
+// ============ 2D PERLIN NOISE ============
 
 static const float GRAD2[16][2] = {
     { 1.000f, 0.000f}, { 0.924f, 0.383f}, { 0.707f, 0.707f}, { 0.383f, 0.924f},

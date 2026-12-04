@@ -13,9 +13,9 @@ procedural textures. There are no image files: every block is painted in the sha
 
 | | |
 |:-:|:-:|
-| ![Village](docs/img/aldea.jpg) | ![Village at night](docs/img/aldea_noche.jpg) |
+| ![Village](docs/img/village.jpg) | ![Village at night](docs/img/village_night.jpg) |
 | Savanna village | The same village at night, lit by lanterns |
-| ![Castle](docs/img/castillo.jpg) | ![Pagoda](docs/img/pagoda.jpg) |
+| ![Castle](docs/img/castle.jpg) | ![Pagoda](docs/img/pagoda.jpg) |
 | Mountain castle | Pagoda in a cherry grove |
 
 ## Videos
@@ -83,8 +83,7 @@ In the browser, click the page to capture the mouse. Sprint with `R`, because `C
 closes the tab. The URL accepts `?seed=1234&distance=12&time=0.5`.
 
 The settings menu changes collisions, day length, render distance, cloud mode and time
-of day, and can generate a new world with a random seed. The in-game menu and HUD are
-in Spanish.
+of day, and can generate a new world with a random seed.
 
 ## Command-line options
 
@@ -132,7 +131,7 @@ The terrain is built from several layers of Perlin noise:
 Each column's biome depends on its **temperature**, its **humidity** and a third
 "weirdness" noise that makes the rarer biomes appear.
 
-![Biome map](docs/img/mapa.jpg)
+![Biome map](docs/img/map.jpg)
 
 *A 2400×2400-block map of seed 1234 (`make map`). White squares are structures.*
 
@@ -163,7 +162,7 @@ coal, iron, gold and diamond ore.
 There are 17 tree types. Each tree is grown with a deterministic random generator and
 written in world coordinates, so a tree is **never cut off at a chunk border**.
 
-![Trees](docs/img/arboles.jpg)
+![Trees](docs/img/trees.jpg)
 
 Oak · Big oak · Birch · Tall birch · Spruce · Pine · Jungle tree · Jungle bush · Acacia ·
 Cherry · Palm · Swamp oak · Autumn oak · Dead tree · Bush · Giant mushroom · Cactus
@@ -174,7 +173,7 @@ There are 84 blocks: dirt, mud, moss, ores, terracottas, 7 woods and 11 leaf typ
 bricks, stone bricks, glass, wool, hay, pumpkins, bookshelves, lanterns, crops, flowers…
 All their textures are generated in the fragment shader on a 16×16 pixel grid.
 
-![Blocks](docs/img/bloques.jpg)
+![Blocks](docs/img/blocks.jpg)
 
 ### Structures
 
@@ -183,13 +182,13 @@ is rotated to one of four directions, and it is skipped if the ground is too ste
 
 | | |
 |:-:|:-:|
-| ![Temple](docs/img/templo.jpg) | ![Pyramid](docs/img/piramide.jpg) |
+| ![Temple](docs/img/temple.jpg) | ![Pyramid](docs/img/pyramid.jpg) |
 | Jungle temple | Desert pyramid |
-| ![Lighthouse](docs/img/faro.jpg) | ![Watchtower](docs/img/atalaya.jpg) |
+| ![Lighthouse](docs/img/lighthouse.jpg) | ![Watchtower](docs/img/watchtower.jpg) |
 | Coastal lighthouse | Mountain watchtower |
-| ![Witch hut](docs/img/choza_bruja.jpg) | ![Igloo](docs/img/iglu.jpg) |
+| ![Witch hut](docs/img/witch_hut.jpg) | ![Igloo](docs/img/igloo.jpg) |
 | Witch hut on stilts | Igloo in the tundra |
-| ![Stone circle](docs/img/circulo.jpg) | ![Sunset](docs/img/nubes_atardecer.jpg) |
+| ![Stone circle](docs/img/stone_circle.jpg) | ![Sunset](docs/img/sunset.jpg) |
 | Stone circle | Sunset |
 
 | Structure | Description |
@@ -214,7 +213,7 @@ structures.
 
 ### Sky and clouds
 
-![Clouds](docs/img/nubes.jpg)
+![Clouds](docs/img/clouds.jpg)
 
 - **Voxel clouds** come in two layers: puffy cumulus (up to 5 levels with rounded edges)
   and high translucent stratus. The wind moves them and the coverage changes over time.

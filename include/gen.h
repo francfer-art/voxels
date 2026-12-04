@@ -2,15 +2,15 @@
 #include "types.h"
 #include "blocks.h"
 
-// ============ CONTEXTO DE GENERACIÓN ============
-// Los árboles y estructuras se describen en coordenadas de mundo y pueden
-// ocupar varios chunks. Al generar un chunk se "dibujan" todas las
-// características cercanas, pero solo se escriben los bloques que caen dentro
-// del chunk actual. Así nunca quedan árboles ni casas cortados en los bordes.
+// ============ GENERATION CONTEXT ============
+// Trees and structures are described in world coordinates and may span
+// several chunks. When a chunk is generated, every nearby feature is "drawn",
+// but only the blocks that fall inside the current chunk are written. That way
+// trees and houses are never cut off at chunk borders.
 
 typedef struct {
     Chunk* chunk;
-    int    x0, z0;   // Origen del chunk en coordenadas de mundo
+    int    x0, z0;   // Chunk origin in world coordinates
 } GenCtx;
 
 static inline bool genInside(const GenCtx* g, int wx, int wy, int wz) {
@@ -24,13 +24,13 @@ static inline int genGet(const GenCtx* g, int wx, int wy, int wz) {
     return g->chunk->blocks[wx - g->x0][wy][wz - g->z0];
 }
 
-// Escribe siempre
+// Always writes
 static inline void genSet(GenCtx* g, int wx, int wy, int wz, int type) {
     if (genInside(g, wx, wy, wz))
         g->chunk->blocks[wx - g->x0][wy][wz - g->z0] = (uint8_t)type;
 }
 
-// Escribe solo sobre aire o plantas (hojas, decoraciones)
+// Only writes over air or plants (leaves, decorations)
 static inline void genSetSoft(GenCtx* g, int wx, int wy, int wz, int type) {
     if (genInside(g, wx, wy, wz)) {
         uint8_t* b = &g->chunk->blocks[wx - g->x0][wy][wz - g->z0];
@@ -45,7 +45,7 @@ static inline void genFill(GenCtx* g, int x0, int y0, int z0, int x1, int y1, in
                 genSet(g, x, y, z, type);
 }
 
-// Pequeño generador pseudoaleatorio determinista (xorshift)
+// Small deterministic pseudo-random generator (xorshift)
 typedef struct { uint32_t s; } Rng;
 
 static inline uint32_t rngNext(Rng* r) {

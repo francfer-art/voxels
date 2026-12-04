@@ -30,7 +30,7 @@ bool writePNG(const char* path, int width, int height, const uint8_t* rgb, bool 
 
     for (int y = 0; y < height; y++) {
         int src = flipY ? height - 1 - y : y;
-        raw[(stride + 1) * (size_t)y] = 0;   // Filtro "None"
+        raw[(stride + 1) * (size_t)y] = 0;   // "None" filter
         memcpy(raw + (stride + 1) * (size_t)y + 1, rgb + stride * (size_t)src, stride);
     }
 

@@ -1,5 +1,5 @@
 #if !defined(__APPLE__)
-#define _DEFAULT_SOURCE        // popen/pclose en Linux con -std=c11
+#define _DEFAULT_SOURCE        // popen/pclose on Linux with -std=c11
 #endif
 #include "../include/types.h"
 #include "../include/lighting.h"
@@ -11,7 +11,7 @@
 #include "../include/ui.h"
 #include <sys/stat.h>
 
-// ============ ESTADO GLOBAL ============
+// ============ GLOBAL STATE ============
 GLFWwindow* window      = NULL;
 unsigned int seed       = 0;
 float     globalTime    = 0.0f;
@@ -22,7 +22,7 @@ CloudMode cloudMode     = CLOUDS_VOXEL;
 int windowWidth = WINDOW_WIDTH, windowHeight = WINDOW_HEIGHT;
 int framebufferWidth = WINDOW_WIDTH, framebufferHeight = WINDOW_HEIGHT;
 
-// ============ OPCIONES DE LÍNEA DE COMANDOS ============
+// ============ COMMAND-LINE OPTIONS ============
 
 typedef struct {
     bool        seedSet;   unsigned seed;
@@ -34,8 +34,8 @@ typedef struct {
     int         distance;
     int         clouds;
     const char* screenshot;
-    int         bench;     // Frames a medir con --bench
-    const char* video;     // Vídeo MP4 (necesita ffmpeg)
+    int         bench;     // Frames to measure with --bench
+    const char* video;     // MP4 video (needs ffmpeg)
     int         frames, fps;
     const char* anim;      // orbit | fly | timelapse
     float       speed;
@@ -43,24 +43,24 @@ typedef struct {
 } Options;
 
 static void usage(const char* prog) {
-    printf("Uso: %s [opciones]\n"
-           "  --seed N            Semilla del mundo\n"
-           "  --pos X Y Z         Posición inicial (Y puede ser 'auto' = sobre el terreno)\n"
-           "  --look YAW PITCH    Orientación de la cámara en grados\n"
-           "  --orbit X Y Z D H A Mira al punto (X,Y,Z) desde D bloques, H más alto, ángulo A\n"
-           "  --time T            Hora del día (0 amanecer, 0.25 mediodía, 0.5 atardecer, 0.75 noche)\n"
-           "  --distance N        Distancia de render en chunks (4..%d)\n"
+    printf("Usage: %s [options]\n"
+           "  --seed N            World seed\n"
+           "  --pos X Y Z         Start position (Y may be 'auto' = above the terrain)\n"
+           "  --look YAW PITCH    Camera orientation in degrees\n"
+           "  --orbit X Y Z D H A Look at (X,Y,Z) from D blocks away, H blocks higher, at angle A\n"
+           "  --time T            Time of day (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 night)\n"
+           "  --distance N        Render distance in chunks (4..%d)\n"
            "  --clouds MODE       voxel | flat | off\n"
-           "  --coverage C        Nubosidad fija entre 0 y 1\n"
-           "  --showcase          Mundo llano con todos los árboles y bloques expuestos\n"
-           "  --screenshot F.png  Renderiza fuera de pantalla, guarda la imagen y sale\n"
-           "  --size WxH          Tamaño de la captura (por defecto 1600x900)\n"
-           "  --bench N           Mide carga y tiempo por frame (N frames, fuera de pantalla)\n"
-           "  --video F.mp4       Graba un vídeo fuera de pantalla (necesita ffmpeg)\n"
-           "  --frames N          Duración del vídeo en frames (por defecto 240)\n"
-           "  --fps N             Frames por segundo del vídeo (por defecto 30)\n"
-           "  --anim MODE         orbit (con --orbit) | fly | timelapse\n"
-           "  --speed S           Grados/s en orbit, bloques/s en fly, días/vídeo en timelapse\n", prog, RENDER_DISTANCE);
+           "  --coverage C        Fixed cloud coverage between 0 and 1\n"
+           "  --showcase          Flat world with every tree and block on display\n"
+           "  --screenshot F.png  Render offscreen, save the image and exit\n"
+           "  --size WxH          Capture size (default 1600x900)\n"
+           "  --bench N           Measure loading and frame time (N frames, offscreen)\n"
+           "  --video F.mp4       Record a video offscreen (needs ffmpeg)\n"
+           "  --frames N          Video length in frames (default 240)\n"
+           "  --fps N             Video frame rate (default 30)\n"
+           "  --anim MODE         orbit (with --orbit) | fly | timelapse\n"
+           "  --speed S           Degrees/s for orbit, blocks/s for fly, days per video for timelapse\n", prog, RENDER_DISTANCE);
 }
 
 static bool parseArgs(int argc, char** argv, Options* o) {
@@ -113,14 +113,14 @@ static bool parseArgs(int argc, char** argv, Options* o) {
     return true;
 }
 
-// ============ CAPTURAS ============
+// ============ SCREENSHOTS ============
 
 static void saveInteractiveScreenshot(void) {
     char path[128];
     time_t now = time(NULL);
 #ifdef __EMSCRIPTEN__
-    // En la web se escribe en el sistema de archivos en memoria y se descarga
-    strftime(path, sizeof(path), "/captura_%Y%m%d_%H%M%S.png", localtime(&now));
+    // On the web, write to the in-memory file system and download it
+    strftime(path, sizeof(path), "/screenshot_%Y%m%d_%H%M%S.png", localtime(&now));
     if (!saveScreenshot(path, framebufferWidth, framebufferHeight)) return;
     EM_ASM({
         const path = UTF8ToString($0);
@@ -134,13 +134,13 @@ static void saveInteractiveScreenshot(void) {
     }, path);
 #else
     mkdir("screenshots", 0755);
-    strftime(path, sizeof(path), "screenshots/captura_%Y%m%d_%H%M%S.png", localtime(&now));
-    if (saveScreenshot(path, framebufferWidth, framebufferHeight)) printf("Captura guardada: %s\n", path);
-    else fprintf(stderr, "No se pudo guardar %s\n", path);
+    strftime(path, sizeof(path), "screenshots/screenshot_%Y%m%d_%H%M%S.png", localtime(&now));
+    if (saveScreenshot(path, framebufferWidth, framebufferHeight)) printf("Screenshot saved: %s\n", path);
+    else fprintf(stderr, "Could not save %s\n", path);
 #endif
 }
 
-// Coloca la cámara en órbita alrededor del objetivo de --orbit
+// Places the camera on an orbit around the --orbit target
 static void placeOrbitCamera(const Options* o, float angleDeg) {
     float a = angleDeg * (float)M_PI / 180.0f;
     float px = o->tx - cosf(a) * o->dist, pz = o->tz - sinf(a) * o->dist;
@@ -150,11 +150,11 @@ static void placeOrbitCamera(const Options* o, float angleDeg) {
     lookAtPoint(o->tx, o->ty, o->tz);
 }
 
-// Graba un vídeo: cada frame se renderiza con MSAA y se envía a ffmpeg por una tubería
+// Records a video: each frame is rendered with MSAA and piped into ffmpeg
 static int recordVideo(const Options* o, GLuint msFbo, GLuint fbo, int w, int h) {
 #ifdef __EMSCRIPTEN__
     (void)o; (void)msFbo; (void)fbo; (void)w; (void)h;
-    return 1;   // Sin procesos externos en el navegador
+    return 1;   // No external processes in the browser
 #else
     char cmd[1024];
     snprintf(cmd, sizeof(cmd),
@@ -162,7 +162,7 @@ static int recordVideo(const Options* o, GLuint msFbo, GLuint fbo, int w, int h)
              "-vf vflip -c:v libx264 -preset slow -crf 22 -pix_fmt yuv420p -movflags +faststart \"%s\"",
              w, h, o->fps, o->video);
     FILE* pipe = popen(cmd, "w");
-    if (!pipe) { fprintf(stderr, "No se pudo lanzar ffmpeg\n"); return 1; }
+    if (!pipe) { fprintf(stderr, "Could not start ffmpeg\n"); return 1; }
 
     uint8_t* pixels = malloc((size_t)w * (size_t)h * 3);
     float dt     = 1.0f / (float)o->fps;
@@ -181,9 +181,9 @@ static int recordVideo(const Options* o, GLuint msFbo, GLuint fbo, int w, int h)
             float fx = camera.front.x, fz = camera.front.z, fl = sqrtf(fx * fx + fz * fz);
             camera.position.x += fx / fl * speed * dt;
             camera.position.z += fz / fl * speed * dt;
-            // Mantiene la altura por encima del relieve, con suavidad
+            // Smoothly keeps the camera above the terrain
             float ground = 0.0f;
-            for (int k = 0; k <= 3; k++) {   // Mira también el relieve que viene delante
+            for (int k = 0; k <= 3; k++) {   // Also looks at the terrain ahead
                 float ax = camera.position.x + fx / fl * 10.0f * (float)k, az = camera.position.z + fz / fl * 10.0f * (float)k;
                 ground = fmaxf(ground, (float)terrainHeight((int)floorf(ax), (int)floorf(az)));
             }
@@ -209,12 +209,12 @@ static int recordVideo(const Options* o, GLuint msFbo, GLuint fbo, int w, int h)
     }
     free(pixels);
     int status = pclose(pipe);
-    printf("\r%s %s (%d frames, %dx%d)\n", status == 0 ? "Vídeo guardado:" : "ERROR en ffmpeg:", o->video, o->frames, w, h);
+    printf("\r%s %s (%d frames, %dx%d)\n", status == 0 ? "Video saved:" : "ffmpeg ERROR:", o->video, o->frames, w, h);
     return status == 0 ? 0 : 1;
 #endif
 }
 
-// Renderiza fuera de pantalla con MSAA 4x y guarda el resultado
+// Renders offscreen with 4x MSAA and saves the result
 static int runOffscreenCapture(const Options* o) {
     int w = o->shotW, h = o->shotH;
     GLuint msFbo, msColor, msDepth, fbo, color;
@@ -237,7 +237,7 @@ static int runOffscreenCapture(const Options* o) {
     glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color);
 
-    // Cargar todos los chunks visibles y sacar la cámara de dentro de bloques
+    // Load every visible chunk and get the camera out of any blocks
     int frames = 0;
     double t0 = glfwGetTime();
     do { updateChunks(); frames++; } while (pendingChunks() > 0 && frames < 5000);
@@ -257,8 +257,8 @@ static int runOffscreenCapture(const Options* o) {
                 if (!c) continue;
                 chunks++; verts += c->vertexCount + c->plantVertexCount; water += c->waterVertexCount;
             }
-        printf("Carga: %d chunks en %.2f s (%d frames)\n", chunks, loadTime, frames);
-        printf("Vertices: %ld solidos + %ld agua = %.0f MB en GPU\n", verts, water,
+        printf("Loading: %d chunks in %.2f s (%d frames)\n", chunks, loadTime, frames);
+        printf("Vertices: %ld solid + %ld water = %.0f MB on the GPU\n", verts, water,
                (double)(verts + water) * sizeof(Vertex) / (1024.0 * 1024.0));
         renderWorld(w, h); glFinish();
         double r0 = glfwGetTime();
@@ -268,13 +268,13 @@ static int runOffscreenCapture(const Options* o) {
         printf("Render %dx%d: %.2f ms/frame (%.0f FPS)\n", w, h, ms, 1000.0 / ms);
         double u0 = glfwGetTime();
         for (int i = 0; i < o->bench; i++) updateChunks();
-        printf("updateChunks (sin trabajo pendiente): %.3f ms\n", (glfwGetTime() - u0) * 1000.0 / o->bench);
+        printf("updateChunks (no pending work): %.3f ms\n", (glfwGetTime() - u0) * 1000.0 / o->bench);
         u0 = glfwGetTime();
         updateWaterSimulation();
         printf("updateWaterSimulation: %.2f ms\n", (glfwGetTime() - u0) * 1000.0);
 
-        // Vuelo en línea recta a velocidad de sprint (30 bloques/s a 60 FPS),
-        // encadenando frames como en el juego (la GPU trabaja en paralelo)
+        // Straight flight at sprint speed (30 blocks/s at 60 FPS),
+        // chaining frames like the game does (the GPU works in parallel)
         const int N = 600;
         double worst = 0.0, upd = 0.0, prev = glfwGetTime(), start = prev;
         int slow = 0;
@@ -292,7 +292,7 @@ static int runOffscreenCapture(const Options* o) {
         }
         glFinish();
         double avg = (glfwGetTime() - start) * 1000.0 / N;
-        printf("Vuelo: %.2f ms/frame (%.0f FPS), updateChunks %.2f ms, peor frame %.1f ms, %d/%d > 16.7 ms\n",
+        printf("Flight: %.2f ms/frame (%.0f FPS), updateChunks %.2f ms, worst frame %.1f ms, %d/%d > 16.7 ms\n",
                avg, 1000.0 / avg, upd / N, worst, slow, N);
         return 0;
     }
@@ -308,7 +308,7 @@ static int runOffscreenCapture(const Options* o) {
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 
     bool ok = saveScreenshot(o->screenshot, w, h);
-    printf("%s %s (%dx%d)\n", ok ? "Captura guardada:" : "ERROR guardando", o->screenshot, w, h);
+    printf("%s %s (%dx%d)\n", ok ? "Screenshot saved:" : "ERROR saving", o->screenshot, w, h);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDeleteFramebuffers(1, &msFbo);
@@ -319,10 +319,10 @@ static int runOffscreenCapture(const Options* o) {
     return ok ? 0 : 1;
 }
 
-// ============ BUCLE INTERACTIVO ============
+// ============ INTERACTIVE LOOP ============
 
 #ifdef __EMSCRIPTEN__
-// El canvas ocupa la ventana del navegador: ajustar su resolución al tamaño CSS
+// The canvas fills the browser window: match its resolution to the CSS size
 static void fitCanvasToPage(void) {
     double cssW, cssH;
     emscripten_get_element_css_size("#canvas", &cssW, &cssH);
@@ -365,7 +365,7 @@ static void runFrame(void) {
     }
     updateChunks();
     updateClouds(dt);
-    // Cuando el chunk del jugador existe, evitar aparecer dentro de un árbol
+    // Once the player's chunk exists, avoid spawning inside a tree
     if (!spawnSettled && getChunk(floorDiv((int)floorf(camera.position.x), CHUNK_SIZE),
                                   floorDiv((int)floorf(camera.position.z), CHUNK_SIZE))) {
         liftCameraOutOfBlocks();
@@ -385,7 +385,7 @@ int main(int argc, char** argv) {
     if (!parseArgs(argc, argv, &opt)) { usage(argv[0]); return 1; }
     bool offscreen = opt.screenshot != NULL || opt.bench > 0 || opt.video != NULL;
 
-    if (!glfwInit()) { fprintf(stderr, "Error inicializando GLFW\n"); return 1; }
+    if (!glfwInit()) { fprintf(stderr, "Error initialising GLFW\n"); return 1; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -396,7 +396,7 @@ int main(int argc, char** argv) {
     if (offscreen) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
 
     window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Voxel World - C", NULL, NULL);
-    if (!window) { fprintf(stderr, "Error creando la ventana\n"); glfwTerminate(); return 1; }
+    if (!window) { fprintf(stderr, "Error creating the window\n"); glfwTerminate(); return 1; }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
     glfwGetWindowSize(window, &windowWidth, &windowHeight);
@@ -427,7 +427,7 @@ int main(int argc, char** argv) {
     initRenderer();
     initUI();
 
-    // Posición inicial
+    // Start position
     float px, py, pz;
     if (opt.orbitSet) {
         float a = opt.angle * (float)M_PI / 180.0f;
@@ -443,7 +443,7 @@ int main(int argc, char** argv) {
     } else {
         int sx, sy, sz;
         findSpawn(&sx, &sy, &sz);
-        // Se aparece volando sobre el terreno, con vista panorámica
+        // Spawn flying above the terrain, with a panoramic view
         px = (float)sx + 0.5f; py = (float)sy + PLAYER_HEIGHT + 20.0f; pz = (float)sz + 0.5f;
     }
     initCamera(px, py, pz);
@@ -451,17 +451,17 @@ int main(int argc, char** argv) {
     if (opt.lookSet) { camera.yaw = opt.yaw; camera.pitch = opt.pitch; updateCamera(); }
     if (opt.orbitSet) lookAtPoint(opt.tx, opt.ty, opt.tz);
 
-    printf("Voxel World - semilla %u\n", seed);
+    printf("Voxel World - seed %u\n", seed);
 
     int result = 0;
     if (offscreen) {
         result = runOffscreenCapture(&opt);
     } else {
-        printf("Controles: WASD mover, raton mirar, Espacio/Shift subir/bajar, Ctrl correr\n"
-               "           C colisiones, T +1 hora, K nubes, F1 HUD, F2 captura, ESC menu\n");
+        printf("Controls: WASD move, mouse look, Space/Shift up/down, R/Ctrl sprint\n"
+               "          C collisions, T +1 hour, K clouds, F1 HUD, F2 screenshot, ESC menu\n");
 #ifdef __EMSCRIPTEN__
         initWebInput();
-        emscripten_set_main_loop(runFrame, 0, true);   // No vuelve
+        emscripten_set_main_loop(runFrame, 0, true);   // Does not return
 #else
         while (!glfwWindowShouldClose(window)) runFrame();
 #endif

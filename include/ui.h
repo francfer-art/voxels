@@ -4,14 +4,14 @@
 void initUI(void);
 void shutdownUI(void);
 
-// Dibuja HUD y/o menú sobre el framebuffer actual (tamaño en píxeles),
-// usando coordenadas de ventana (puntos) para el diseño
+// Draws the HUD and/or menu over the current framebuffer (size in pixels),
+// laid out in window coordinates (points)
 void renderUI(int fbWidth, int fbHeight);
 
-// Menú
+// Menu
 int  menuOptionCount(void);
 void executeMenuOption(void);
-void menuHover(double x, double y);   // Coordenadas de ventana
-bool menuClick(double x, double y);   // true si se pulsó una opción
+void menuHover(double x, double y);   // Window coordinates
+bool menuClick(double x, double y);   // true if an option was clicked
 
 void setFps(int fps);

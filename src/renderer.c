@@ -8,8 +8,8 @@
 #include "../include/image.h"
 #include "../include/mesh.h"
 
-// blockProgram: opaco, sin discard (la GPU puede descartar lo tapado antes de sombrear)
-// cutoutProgram: plantas y cristal, con siluetas recortadas por discard
+// blockProgram: opaque, no discard (the GPU can drop hidden pixels before shading)
+// cutoutProgram: plants and glass, with silhouettes cut out by discard
 static GLuint blockProgram = 0, cutoutProgram = 0, waterProgram = 0, skyProgram = 0;
 static GLuint skyVao = 0, skyVbo = 0;
 
@@ -31,7 +31,7 @@ static GLuint compileShader(const char* body, GLenum type, const char* defines) 
     if (!ok) {
         char log[2048];
         glGetShaderInfoLog(shader, sizeof(log), NULL, log);
-        fprintf(stderr, "Error compilando %s shader:\n%s\n",
+        fprintf(stderr, "Error compiling %s shader:\n%s\n",
                 type == GL_VERTEX_SHADER ? "vertex" : "fragment", log);
         exit(1);
     }
@@ -53,7 +53,7 @@ static GLuint createProgramDefs(const char* vertexSrc, const char* fragmentSrc, 
     if (!ok) {
         char log[2048];
         glGetProgramInfoLog(prog, sizeof(log), NULL, log);
-        fprintf(stderr, "Error enlazando shaders:\n%s\n", log);
+        fprintf(stderr, "Error linking shaders:\n%s\n", log);
         exit(1);
     }
     return prog;
@@ -131,8 +131,8 @@ static bool boxVisible(const Frustum* f, float x0, float y0, float z0, float x1,
     return true;
 }
 
-// ============ LUCES PUNTUALES ============
-// Los farolillos más cercanos a la cámara se envían al shader como luces.
+// ============ POINT LIGHTS ============
+// The lanterns nearest to the camera are sent to the shader as lights.
 
 static int collectPointLights(float* out, int maxLights) {
     float dist2[MAX_POINT_LIGHTS];
@@ -149,7 +149,7 @@ static int collectPointLights(float* out, int maxLights) {
                 float z = (float)(cz * CHUNK_SIZE + c->lights[i][2]) + 0.5f;
                 float dx = x - camera.position.x, dy = y - camera.position.y, dz = z - camera.position.z;
                 float d2 = dx * dx + dy * dy + dz * dz;
-                // Inserción ordenada: nos quedamos con las más cercanas
+                // Sorted insertion: keep the nearest ones
                 int pos = n < maxLights ? n++ : maxLights;
                 while (pos > 0 && dist2[pos - 1] > d2) {
                     if (pos < maxLights) {
@@ -208,8 +208,8 @@ void renderWorld(int width, int height) {
     Mat4 clip       = mat4Mul(&projection, &view);
     Frustum frustum = extractFrustum(&clip);
 
-    // ---- Cielo ----
-    // El cubo se proyecta a profundidad 1.0: sin test de profundidad, o no pasaría GL_LESS
+    // ---- Sky ----
+    // The cube is projected to depth 1.0: no depth test, or it would fail GL_LESS
     glDepthMask(GL_FALSE);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -231,7 +231,7 @@ void renderWorld(int width, int height) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
 
-    // ---- Bloques sólidos ----
+    // ---- Solid blocks ----
     int pcx = floorDiv((int)floorf(camera.position.x), CHUNK_SIZE);
     int pcz = floorDiv((int)floorf(camera.position.z), CHUNK_SIZE);
 
@@ -250,7 +250,7 @@ void renderWorld(int width, int height) {
             drawChunkSolid(c, camera.position);
         }
 
-    // ---- Recortes: cristal (a cualquier distancia) y plantas (solo cerca, sin culling) ----
+    // ---- Cut-outs: glass (any distance) and plants (near only, no culling) ----
     glUseProgram(cutoutProgram);
     setUniformMat4(cutoutProgram, "projection", &projection);
     setUniformMat4(cutoutProgram, "view", &view);
@@ -277,7 +277,7 @@ void renderWorld(int width, int height) {
         }
     glEnable(GL_CULL_FACE);
 
-    // ---- Agua (transparente, sin escribir profundidad) ----
+    // ---- Water (transparent, no depth writes) ----
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
@@ -298,7 +298,7 @@ void renderWorld(int width, int height) {
     glEnable(GL_CULL_FACE);
     glDisable(GL_BLEND);
 
-    // ---- Nubes ----
+    // ---- Clouds ----
     renderClouds(&projection, &view);
     glBindVertexArray(0);
 }

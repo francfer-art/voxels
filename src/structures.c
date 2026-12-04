@@ -7,25 +7,25 @@
 #define SALT_STRUCT      701
 #define SALT_STRUCT_NOISE 702
 
-// ============ METADATOS ============
+// ============ METADATA ============
 
 static const struct { const char* name; int radius; } STRUCT_INFO[STRUCT_TYPE_COUNT] = {
-    [STRUCT_NONE]          = {"Ninguna",          0},
-    [STRUCT_VILLAGE]       = {"Aldea",       26},
-    [STRUCT_HOUSE]         = {"Casa",         6},
-    [STRUCT_CABIN]         = {"Cabana",         6},
-    [STRUCT_WATCHTOWER]    = {"Atalaya",    5},
-    [STRUCT_CASTLE]        = {"Castillo",        16},
-    [STRUCT_RUINS]         = {"Ruinas",         8},
-    [STRUCT_PYRAMID]       = {"Piramide",       12},
-    [STRUCT_DESERT_WELL]   = {"Pozo desierto",   3},
-    [STRUCT_IGLOO]         = {"Iglu",         6},
-    [STRUCT_WITCH_HUT]     = {"Choza bruja",     6},
-    [STRUCT_JUNGLE_TEMPLE] = {"Templo jungla", 10},
-    [STRUCT_STONE_CIRCLE]  = {"Circulo piedras",  9},
-    [STRUCT_LIGHTHOUSE]    = {"Faro",    5},
-    [STRUCT_CAMP]          = {"Campamento",          5},
-    [STRUCT_PAGODA]        = {"Pagoda",        7},
+    [STRUCT_NONE]          = {"None",           0},
+    [STRUCT_VILLAGE]       = {"Village",       26},
+    [STRUCT_HOUSE]         = {"House",          6},
+    [STRUCT_CABIN]         = {"Cabin",          6},
+    [STRUCT_WATCHTOWER]    = {"Watchtower",     5},
+    [STRUCT_CASTLE]        = {"Castle",        16},
+    [STRUCT_RUINS]         = {"Ruins",          8},
+    [STRUCT_PYRAMID]       = {"Pyramid",       12},
+    [STRUCT_DESERT_WELL]   = {"Desert well",    3},
+    [STRUCT_IGLOO]         = {"Igloo",          6},
+    [STRUCT_WITCH_HUT]     = {"Witch hut",      6},
+    [STRUCT_JUNGLE_TEMPLE] = {"Jungle temple", 10},
+    [STRUCT_STONE_CIRCLE]  = {"Stone circle",   9},
+    [STRUCT_LIGHTHOUSE]    = {"Lighthouse",     5},
+    [STRUCT_CAMP]          = {"Camp",           5},
+    [STRUCT_PAGODA]        = {"Pagoda",         7},
 };
 
 const char* structureName(StructureType type) { return STRUCT_INFO[type].name; }
@@ -39,9 +39,9 @@ static inline float posNoise(int x, int y, int z) {
     return hashToUnit(hash3i(x, y, z, SALT_STRUCT_NOISE));
 }
 
-// ============ SISTEMA DE COORDENADAS LOCAL ============
-// Cada estructura se describe en coordenadas locales (puerta mirando a -Z) y
-// un Frame la traslada y rota (0..3 cuartos de vuelta) al mundo.
+// ============ LOCAL COORDINATE SYSTEM ============
+// Each structure is described in local coordinates (door facing -Z), and
+// a Frame translates and rotates it (0..3 quarter turns) into the world.
 
 typedef struct { int ox, oy, oz, rot; } Frame;
 
@@ -87,7 +87,7 @@ static void ffill(GenCtx* g, const Frame* f, int x0, int y0, int z0, int x1, int
                 fset(g, f, x, y, z, b);
 }
 
-// Nivela el terreno: rellena por debajo con `foundation` y despeja por encima
+// Levels the ground: fills below with `foundation` and clears above
 static void fground(GenCtx* g, const Frame* f, int x0, int z0, int x1, int z1, int foundation, int clearH) {
     for (int x = x0; x <= x1; x++)
         for (int z = z0; z <= z1; z++) {
@@ -101,7 +101,7 @@ static void fground(GenCtx* g, const Frame* f, int x0, int z0, int x1, int z1, i
         }
 }
 
-// Camino sobre el terreno (o puente si hay agua)
+// Path on the ground (or a bridge over water)
 static void roadColumn(GenCtx* g, const Frame* f, int lx, int lz, int block) {
     int wx, wz;
     frameXZ(f, lx, lz, &wx, &wz);
@@ -123,7 +123,7 @@ static void lampPost(GenCtx* g, const Frame* f, int lx, int lz) {
     fset(g, &p, 0, 3, 0, BLOCK_LANTERN);
 }
 
-// ============ CASAS ============
+// ============ HOUSES ============
 
 typedef struct {
     uint8_t wall, corner, trim, roof, floor, foundation;
@@ -161,7 +161,7 @@ static void buildHouse(GenCtx* g, const Frame* f, int hw, int hd, int floors, co
                 }
     }
 
-    // Puerta con farol encima y escalón de camino
+    // Door with a lantern above and a path step
     fset(g, f, 0, 0, -hd, BLOCK_AIR);
     fset(g, f, 0, 1, -hd, BLOCK_AIR);
     fset(g, f, 0, 2, -hd, BLOCK_LANTERN);
@@ -173,7 +173,7 @@ static void buildHouse(GenCtx* g, const Frame* f, int hw, int hd, int floors, co
     if (rngChance(rng, 0.7f)) { fset(g, f, hw - 1, 0, hd - 1, BLOCK_WOOL_RED);   fset(g, f, hw - 1, 0, hd - 2, BLOCK_WOOL_WHITE); }
     if (rngChance(rng, 0.4f))   fset(g, f, hw - 1, 0, -hd + 1, BLOCK_HAY);
 
-    // Tejado
+    // Roof
     if (st->flatRoof) {
         ffill(g, f, -hw, wallH, -hd, hw, wallH, hd, st->roof);
         for (int x = -hw; x <= hw; x++)
@@ -189,11 +189,11 @@ static void buildHouse(GenCtx* g, const Frame* f, int hw, int hd, int floors, co
             fset(g, f, x, y, zf, st->roof);
             fset(g, f, x, y, zb, st->roof);
         }
-        for (int z = zf + 1; z < zb; z++) {   // Hastiales
+        for (int z = zf + 1; z < zb; z++) {   // Gables
             fset(g, f, -hw, y, z, st->wall);
             fset(g, f,  hw, y, z, st->wall);
         }
-        if (zf + 1 < zb && k == 1) fset(g, f, hw, y, 0, BLOCK_GLASS);  // Ventanuco del desván
+        if (zf + 1 < zb && k == 1) fset(g, f, hw, y, 0, BLOCK_GLASS);  // Attic window
     }
 }
 
@@ -243,20 +243,20 @@ static void buildWell(GenCtx* g, const Frame* f) {
     fset(g, f, 0, 4, 0, BLOCK_ROOF_DARK);
 }
 
-// ============ ALDEA ============
+// ============ VILLAGE ============
 
 static void buildVillage(GenCtx* g, const Frame* f, BiomeType biome, Rng* rng) {
     const int ROAD = 22;
     int roadBlock = (biome == BIOME_DESERT || biome == BIOME_BADLANDS) ? BLOCK_SANDSTONE : BLOCK_PATH;
 
-    // Caminos en cruz (3 de ancho)
+    // Crossing roads (3 blocks wide)
     for (int d = -ROAD; d <= ROAD; d++)
         for (int w = -1; w <= 1; w++) {
             roadColumn(g, f, d, w, roadBlock);
             roadColumn(g, f, w, d, roadBlock);
         }
 
-    // Parcelas: 4 por cuadrante, simétricas
+    // Plots: 4 per quadrant, symmetrical
     static const int PLOTS[4][2] = { {7, 7}, {16, 6}, {6, 16}, {16, 16} };
     static const int QUAD[4][2]  = { {1, 1}, {-1, 1}, {1, -1}, {-1, -1} };
     for (int q = 0; q < 4; q++) {
@@ -267,7 +267,7 @@ static void buildVillage(GenCtx* g, const Frame* f, BiomeType biome, Rng* rng) {
             uint32_t sub = rngNext(rng);
             Rng prng = { sub };
 
-            // Orientar la puerta hacia el camino más cercano
+            // Turn the door towards the nearest road
             int rot;
             if (abs(pz) <= abs(px)) rot = (pz > 0) ? 0 : 2;
             else                    rot = (px > 0) ? 3 : 1;
@@ -283,7 +283,7 @@ static void buildVillage(GenCtx* g, const Frame* f, BiomeType biome, Rng* rng) {
         }
     }
 
-    // Pozo central y farolas a lo largo de los caminos
+    // Central well and street lamps along the roads
     Frame wf = subFrame(f, 0, 0, fterrain(f, 0, 0), 0);
     buildWell(g, &wf);
     for (int d = 6; d <= ROAD; d += 8) {
@@ -292,7 +292,7 @@ static void buildVillage(GenCtx* g, const Frame* f, BiomeType biome, Rng* rng) {
     }
 }
 
-// ============ TORRES Y CASTILLO ============
+// ============ TOWERS AND CASTLE ============
 
 static void roundTower(GenCtx* g, const Frame* f, int cx, int cz, int r, int h, int wall, int roof, bool door) {
     float rr = (float)r + 0.5f;
@@ -306,11 +306,11 @@ static void roundTower(GenCtx* g, const Frame* f, int cx, int cz, int r, int h, 
                 if (d > rr) continue;
                 bool shell = d > rr - 1.0f;
                 int  b = shell ? wall : BLOCK_AIR;
-                if (shell && y % 5 == 2 && (x == 0 || z == 0)) b = BLOCK_GLASS;  // Ventanas
-                if (!shell && y > 0 && y % 5 == 0) b = BLOCK_PLANKS;             // Pisos
+                if (shell && y % 5 == 2 && (x == 0 || z == 0)) b = BLOCK_GLASS;  // Windows
+                if (!shell && y > 0 && y % 5 == 0) b = BLOCK_PLANKS;             // Floors
                 fset(g, f, cx + x, y, cz + z, b);
             }
-            // Almenas: corona algo más ancha
+            // Battlements: a slightly wider crown
             if (d > rr - 1.0f && d <= rr + 1.0f) {
                 fset(g, f, cx + x, h, cz + z, wall);
                 if (((x + z) & 1) == 0) fset(g, f, cx + x, h + 1, cz + z, wall);
@@ -318,7 +318,7 @@ static void roundTower(GenCtx* g, const Frame* f, int cx, int cz, int r, int h, 
                 fset(g, f, cx + x, h, cz + z, BLOCK_PLANKS);
             }
         }
-    // Tejado cónico opcional
+    // Optional conical roof
     if (roof != BLOCK_AIR) {
         for (int k = 0; k <= r + 1; k++) {
             float rk = rr - (float)k;
@@ -340,7 +340,7 @@ static void buildCastle(GenCtx* g, const Frame* f, Rng* rng) {
     fground(g, f, -R - 1, -R - 1, R + 1, R + 1, BLOCK_STONE_BRICKS, 16);
     ffill(g, f, -R, -1, -R, R, -1, R, BLOCK_COBBLESTONE);
 
-    // Murallas con almenas
+    // Walls with battlements
     for (int i = -R; i <= R; i++) {
         int ends[4][2] = { {i, -R}, {i, R}, {-R, i}, {R, i} };
         for (int e = 0; e < 4; e++) {
@@ -350,17 +350,17 @@ static void buildCastle(GenCtx* g, const Frame* f, Rng* rng) {
             if ((i & 1) == 0) fset(g, f, x, WALL_H, z, BLOCK_STONE_BRICKS);
         }
     }
-    // Puerta principal
+    // Main gate
     ffill(g, f, -1, 0, -R, 1, 3, -R, BLOCK_AIR);
     fset(g, f, -2, 4, -R - 1, BLOCK_LANTERN);
     fset(g, f,  2, 4, -R - 1, BLOCK_LANTERN);
     for (int z = -R; z <= -3; z++) for (int x = -1; x <= 1; x++) fset(g, f, x, -1, z, BLOCK_STONE_BRICKS);
 
-    // Torres en las esquinas
+    // Corner towers
     int corners[4][2] = { {-R, -R}, {R, -R}, {-R, R}, {R, R} };
     for (int i = 0; i < 4; i++) roundTower(g, f, corners[i][0], corners[i][1], 3, 10, BLOCK_STONE_BRICKS, roof, false);
 
-    // Torre del homenaje
+    // Keep
     ffill(g, f, -4, 0, -2, 4, 13, 6, BLOCK_STONE_BRICKS);
     ffill(g, f, -3, 0, -1, 3, 12, 5, BLOCK_AIR);
     for (int y = 4; y <= 12; y += 4) ffill(g, f, -3, y, -1, 3, y, 5, BLOCK_PLANKS);
@@ -374,12 +374,12 @@ static void buildCastle(GenCtx* g, const Frame* f, Rng* rng) {
     }
     ffill(g, f, 0, 0, -2, 0, 2, -2, BLOCK_AIR);
     fset(g, f, 0, 3, -3, BLOCK_LANTERN);
-    ffill(g, f, 0, 14, 2, 0, 18, 2, BLOCK_OAK_LOG);      // Mástil
-    ffill(g, f, 1, 16, 2, 2, 18, 2, BLOCK_WOOL_RED);      // Estandarte
+    ffill(g, f, 0, 14, 2, 0, 18, 2, BLOCK_OAK_LOG);      // Flagpole
+    ffill(g, f, 1, 16, 2, 2, 18, 2, BLOCK_WOOL_RED);      // Banner
     fset(g, f, 0, 11, 2, BLOCK_LANTERN);
 }
 
-// ============ RUINAS ============
+// ============ RUINS ============
 
 static void buildRuins(GenCtx* g, const Frame* f, Rng* rng) {
     int hw = rngRange(rng, 4, 6), hd = rngRange(rng, 3, 5);
@@ -399,10 +399,10 @@ static void buildRuins(GenCtx* g, const Frame* f, Rng* rng) {
                 fset(g, &col, x, -1, z, n < 0.6f ? BLOCK_COBBLESTONE : BLOCK_MOSSY_COBBLESTONE);
                 fset(g, &col, x, 0, z, BLOCK_AIR);
             } else if (n < 0.08f) {
-                fset(g, &col, x, 0, z, BLOCK_MOSSY_COBBLESTONE);   // Escombros
+                fset(g, &col, x, 0, z, BLOCK_MOSSY_COBBLESTONE);   // Rubble
             }
         }
-    // Columnas sueltas
+    // Standalone columns
     int pillars = rngRange(rng, 1, 3);
     for (int i = 0; i < pillars; i++) {
         int x = rngRange(rng, -hw + 1, hw - 1), z = rngRange(rng, -hd + 1, hd - 1), h = rngRange(rng, 2, 5);
@@ -411,7 +411,7 @@ static void buildRuins(GenCtx* g, const Frame* f, Rng* rng) {
     }
 }
 
-// ============ DESIERTO ============
+// ============ DESERT ============
 
 static void buildPyramid(GenCtx* g, const Frame* f) {
     const int R = 10;
@@ -422,14 +422,14 @@ static void buildPyramid(GenCtx* g, const Frame* f) {
         ffill(g, f, -r, k, -r, r, k, r, b);
     }
     fset(g, f, 0, R + 1, 0, BLOCK_GOLD_ORE);
-    // Entrada y cámara interior
+    // Entrance and inner chamber
     ffill(g, f, -1, 0, -R, 1, 2, -2, BLOCK_AIR);
     ffill(g, f, -3, 0, -3, 3, 4, 3, BLOCK_AIR);
     ffill(g, f, -3, -1, -3, 3, -1, 3, BLOCK_TERRACOTTA_ORANGE);
     fset(g, f, 0, -1, 0, BLOCK_TERRACOTTA_WHITE);
     fset(g, f, -2, 3, -2, BLOCK_LANTERN); fset(g, f, 2, 3, 2, BLOCK_LANTERN);
     fset(g, f, -2, 0, 2, BLOCK_GOLD_ORE); fset(g, f, 2, 0, -2, BLOCK_DIAMOND_ORE);
-    // Marco de la puerta
+    // Door frame
     ffill(g, f, -2, 0, -R - 1, -2, 3, -R - 1, BLOCK_TERRACOTTA_ORANGE);
     ffill(g, f,  2, 0, -R - 1,  2, 3, -R - 1, BLOCK_TERRACOTTA_ORANGE);
     ffill(g, f, -2, 3, -R - 1,  2, 3, -R - 1, BLOCK_TERRACOTTA_ORANGE);
@@ -448,7 +448,7 @@ static void buildDesertWell(GenCtx* g, const Frame* f) {
     fset(g, f, 0, 3, 0, BLOCK_TERRACOTTA_ORANGE);
 }
 
-// ============ NIEVE / PANTANO / JUNGLA ============
+// ============ SNOW / SWAMP / JUNGLE ============
 
 static void buildIgloo(GenCtx* g, const Frame* f) {
     const float R = 4.3f;
@@ -461,10 +461,10 @@ static void buildIgloo(GenCtx* g, const Frame* f) {
                 if (d > R) continue;
                 fset(g, f, x, y, z, d > R - 1.0f ? BLOCK_SNOW : BLOCK_AIR);
             }
-    ffill(g, f, -3, -1, -3, 3, -1, 3, BLOCK_WOOL_WHITE);       // Alfombra
+    ffill(g, f, -3, -1, -3, 3, -1, 3, BLOCK_WOOL_WHITE);       // Rug
     fset(g, f, 0, 3, 0, BLOCK_LANTERN);
-    fset(g, f, 4, 1, 0, BLOCK_PACKED_ICE); fset(g, f, -4, 1, 0, BLOCK_PACKED_ICE);  // Ventanas
-    // Túnel de entrada
+    fset(g, f, 4, 1, 0, BLOCK_PACKED_ICE); fset(g, f, -4, 1, 0, BLOCK_PACKED_ICE);  // Windows
+    // Entrance tunnel
     for (int z = -6; z <= -3; z++) {
         fset(g, f, -1, 0, z, BLOCK_SNOW); fset(g, f, 1, 0, z, BLOCK_SNOW);
         fset(g, f, -1, 1, z, BLOCK_SNOW); fset(g, f, 1, 1, z, BLOCK_SNOW);
@@ -474,8 +474,8 @@ static void buildIgloo(GenCtx* g, const Frame* f) {
 }
 
 static void buildWitchHut(GenCtx* g, const Frame* f) {
-    const int P = 3;  // Altura de la plataforma
-    // Pilotes hasta el fondo del pantano
+    const int P = 3;  // Platform height
+    // Stilts down to the swamp floor
     int stilts[4][2] = { {-2, -3}, {2, -3}, {-2, 3}, {2, 3} };
     for (int i = 0; i < 4; i++) {
         int th = fterrain(f, stilts[i][0], stilts[i][1]);
@@ -490,7 +490,7 @@ static void buildWitchHut(GenCtx* g, const Frame* f) {
     }
     fset(g, f, 0, P + 1, -2, BLOCK_AIR); fset(g, f, 0, P + 2, -2, BLOCK_AIR);
     fset(g, f, -2, P + 2, 1, BLOCK_GLASS); fset(g, f, 2, P + 2, 1, BLOCK_GLASS);
-    // Tejado a dos aguas
+    // Gable roof
     for (int k = 0; k <= 2; k++) {
         ffill(g, f, -3 + k, P + 4 + k, -3, -3 + k, P + 4 + k, 4, BLOCK_ROOF_DARK);
         ffill(g, f,  3 - k, P + 4 + k, -3,  3 - k, P + 4 + k, 4, BLOCK_ROOF_DARK);
@@ -500,7 +500,7 @@ static void buildWitchHut(GenCtx* g, const Frame* f) {
         fset(g, f, x, P + 4 + k, -2, BLOCK_SPRUCE_PLANKS);
         fset(g, f, x, P + 4 + k,  3, BLOCK_SPRUCE_PLANKS);
     }
-    // Caldero, farol y setas
+    // Cauldron, lantern and mushrooms
     fset(g, f, 1, P + 1, 2, BLOCK_COBBLESTONE);
     fset(g, f, 0, P + 3, 1, BLOCK_LANTERN);
     fset(g, f, -1, P + 1, 2, BLOCK_MUSHROOM_RED);
@@ -509,7 +509,7 @@ static void buildWitchHut(GenCtx* g, const Frame* f) {
 
 static void buildJungleTemple(GenCtx* g, const Frame* f) {
     fground(g, f, -8, -8, 8, 7, BLOCK_MOSSY_COBBLESTONE, 14);
-    static const int TIERS[3][3] = { {7, 6, 4}, {5, 4, 4}, {3, 2, 3} };  // hw, hd, altura
+    static const int TIERS[3][3] = { {7, 6, 4}, {5, 4, 4}, {3, 2, 3} };  // hw, hd, height
     int y = 0;
     for (int t = 0; t < 3; t++) {
         int hw = TIERS[t][0], hd = TIERS[t][1], h = TIERS[t][2];
@@ -522,7 +522,7 @@ static void buildJungleTemple(GenCtx* g, const Frame* f) {
                 }
         y += h;
     }
-    // Escalinata frontal y cámaras
+    // Front stairway and chambers
     for (int k = 0; k < y; k++) ffill(g, f, -1, k, -8 + k, 1, k, -8 + k, BLOCK_COBBLESTONE);
     for (int k = 0; k < y; k++) ffill(g, f, -1, k + 1, -8 + k, 1, k + 3, -8 + k, BLOCK_AIR);
     ffill(g, f, -5, 0, -4, 5, 2, 4, BLOCK_AIR);
@@ -531,14 +531,14 @@ static void buildJungleTemple(GenCtx* g, const Frame* f) {
     fset(g, f, 0, 0, 3, BLOCK_GOLD_ORE);
     ffill(g, f, -1, 8, -1, 1, 10, 1, BLOCK_AIR);
     fset(g, f, 0, 8, 0, BLOCK_LANTERN);
-    // Lianas colgando por las paredes
+    // Vines hanging down the walls
     for (int i = -7; i <= 7; i += 2) {
         int len = 1 + (int)(posNoise(f->ox + i, 77, f->oz) * 4.0f);
         for (int k = 0; k < len; k++) fsoft(g, f, i, 3 - k, -7, BLOCK_JUNGLE_LEAVES);
     }
 }
 
-// ============ OTROS ============
+// ============ OTHERS ============
 
 static void buildStoneCircle(GenCtx* g, const Frame* f, Rng* rng) {
     const int N = 10;
@@ -581,7 +581,7 @@ static void buildLighthouse(GenCtx* g, const Frame* f) {
                     fset(g, f, x, y, z, d > 1.6f ? stripe : BLOCK_AIR);
                 }
             }
-            if (d <= 3.6f) fset(g, f, x, H + 1, z, BLOCK_STONE_BRICKS);   // Balcón
+            if (d <= 3.6f) fset(g, f, x, H + 1, z, BLOCK_STONE_BRICKS);   // Balcony
             if (d > 2.8f && d <= 3.6f) fset(g, f, x, H + 2, z, ((x + z) & 1) ? BLOCK_STONE_BRICKS : BLOCK_AIR);
             if (d <= 1.9f) {
                 for (int y = H + 2; y <= H + 4; y++) fset(g, f, x, y, z, d > 0.9f ? BLOCK_GLASS : BLOCK_LANTERN);
@@ -597,7 +597,7 @@ static void buildCamp(GenCtx* g, const Frame* f, Rng* rng) {
     static const uint8_t TENTS[4] = { BLOCK_WOOL_WHITE, BLOCK_WOOL_RED, BLOCK_WOOL_BLUE, BLOCK_WOOL_YELLOW };
     int wool = TENTS[rngRange(rng, 0, 3)];
     fground(g, f, -4, -4, 4, 4, BLOCK_DIRT, 4);
-    // Tienda en A
+    // A-frame tent
     for (int z = 0; z <= 3; z++)
         for (int k = 0; k <= 2; k++) {
             fset(g, f, -2 + k, k, z, wool);
@@ -605,7 +605,7 @@ static void buildCamp(GenCtx* g, const Frame* f, Rng* rng) {
         }
     ffill(g, f, -1, 0, 3, 1, 1, 3, wool);
     fset(g, f, 0, 0, 2, BLOCK_WOOL_RED);
-    // Hoguera con troncos para sentarse
+    // Campfire with logs to sit on
     fset(g, f, 0, -1, -3, BLOCK_LANTERN);
     fset(g, f, -2, 0, -3, BLOCK_OAK_LOG); fset(g, f, 2, 0, -3, BLOCK_OAK_LOG);
     fset(g, f, 0, -1, -2, BLOCK_COBBLESTONE); fset(g, f, 0, -1, -4, BLOCK_COBBLESTONE);
@@ -618,7 +618,7 @@ static void pagodaRoof(GenCtx* g, const Frame* f, int y, int r) {
         for (int z = -r; z <= r; z++) {
             bool edge = abs(x) == r || abs(z) == r;
             fset(g, f, x, y, z, BLOCK_ROOF_DARK);
-            if (edge && abs(x) == r && abs(z) == r) fset(g, f, x, y + 1, z, BLOCK_ROOF_DARK);  // Puntas
+            if (edge && abs(x) == r && abs(z) == r) fset(g, f, x, y + 1, z, BLOCK_ROOF_DARK);  // Tips
         }
     for (int x = -r + 1; x <= r - 1; x++)
         for (int z = -r + 1; z <= r - 1; z++)
@@ -651,7 +651,7 @@ static void buildPagoda(GenCtx* g, const Frame* f) {
     fset(g, f, 0, y + 2, 0, BLOCK_LANTERN);
 }
 
-// ============ SELECCIÓN Y COLOCACIÓN ============
+// ============ SELECTION AND PLACEMENT ============
 
 typedef struct { StructureType type; float weight; } StructChoice;
 
@@ -670,10 +670,10 @@ static const StructChoice BIOME_STRUCTS[BIOME_COUNT][6] = {
     [BIOME_JUNGLE]        = {{STRUCT_JUNGLE_TEMPLE, 0.80f}, {STRUCT_RUINS, 0.20f}},
     [BIOME_SWAMP]         = {{STRUCT_WITCH_HUT, 1.0f}},
     [BIOME_MOUNTAINS]     = {{STRUCT_CASTLE, 0.60f}, {STRUCT_WATCHTOWER, 0.40f}},
-    [BIOME_BEACH]         = {{STRUCT_LIGHTHOUSE, 0.35f}, {STRUCT_CAMP, 0.10f}},   /* resto: nada */
+    [BIOME_BEACH]         = {{STRUCT_LIGHTHOUSE, 0.35f}, {STRUCT_CAMP, 0.10f}},   /* rest: nothing */
 };
 
-// Estructura (como mucho una) de una celda de la rejilla. Determinista.
+// The structure (at most one) of a grid cell. Deterministic.
 static bool structureInCell(int cellX, int cellZ, Structure* out) {
     uint32_t h = hash2i(cellX, cellZ, SALT_STRUCT);
     if (hashToUnit(h) > 0.65f) return false;
@@ -694,7 +694,7 @@ static bool structureInCell(int cellX, int cellZ, Structure* out) {
     }
     if (type == STRUCT_NONE) return false;
 
-    // Altura base: media del centro y cuatro puntos alrededor; descarta laderas muy bruscas
+    // Base height: average of the centre and four points around it; rejects steep slopes
     int r = STRUCT_INFO[type].radius;
     if (type == STRUCT_VILLAGE) r = 12;
     int hs[5] = { c.height, terrainHeight(x - r, z - r), terrainHeight(x + r, z - r),
@@ -733,7 +733,7 @@ int findStructures(int minX, int minZ, int maxX, int maxZ, Structure* out, int m
 }
 
 void buildStructure(GenCtx* g, const Structure* s) {
-    // Descarta rápido las estructuras que no tocan este chunk
+    // Quickly skips the structures that do not touch this chunk
     int r = STRUCT_INFO[s->type].radius + 1;
     if (s->x + r < g->x0 || s->x - r >= g->x0 + CHUNK_SIZE ||
         s->z + r < g->z0 || s->z - r >= g->z0 + CHUNK_SIZE) return;

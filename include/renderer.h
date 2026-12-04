@@ -1,8 +1,8 @@
 #pragma once
 #include "types.h"
 
-// Compila un programa a partir de los cuerpos GLSL (añade #version y los
-// #define de materiales). Aborta con un mensaje claro si hay errores.
+// Compiles a program from GLSL bodies (prepends #version and the material
+// #defines). Exits with a clear message on errors.
 GLuint createProgram(const char* vertexSrc, const char* fragmentSrc);
 
 void setUniform1f(GLuint program, const char* name, float v);
@@ -13,8 +13,8 @@ void setUniformMat4(GLuint program, const char* name, const Mat4* m);
 void initRenderer(void);
 void shutdownRenderer(void);
 
-// Dibuja el mundo en el framebuffer enlazado (de tamaño width x height)
+// Draws the world into the bound framebuffer (width x height)
 void renderWorld(int width, int height);
 
-// Lee el framebuffer enlazado y lo guarda como PNG
+// Reads the bound framebuffer and saves it as PNG
 bool saveScreenshot(const char* path, int width, int height);

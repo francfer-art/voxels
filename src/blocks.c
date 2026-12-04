@@ -9,7 +9,7 @@ const BlockInfo BLOCKS[BLOCK_COUNT] = {
 #undef X
 };
 
-_Static_assert(BLOCK_COUNT <= 256, "Los bloques se guardan en uint8_t");
+_Static_assert(BLOCK_COUNT <= 256, "Blocks are stored as uint8_t");
 
 const char* materialShaderDefines(void) {
     static char buf[2048];

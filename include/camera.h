@@ -1,31 +1,31 @@
 #pragma once
 #include "types.h"
 
-extern bool screenshotRequested;   // F2: guardar captura en el próximo frame
+extern bool screenshotRequested;   // F2: save a screenshot on the next frame
 
 void initCamera(float x, float y, float z);
 void updateCamera(void);
 
-// Colisiones (caja del jugador contra bloques sólidos)
+// Collisions (player box against solid blocks)
 bool checkCollision(float x, float y, float z);
 
-// Sube la cámara hasta que no esté dentro de bloques sólidos (spawn, capturas)
+// Moves the camera up until it is out of solid blocks (spawn, screenshots)
 void liftCameraOutOfBlocks(void);
 
-// Orienta la cámara para mirar a un punto
+// Points the camera at a position
 void lookAtPoint(float x, float y, float z);
 
 void processInput(float deltaTime);
 
-// Captura el ratón para mirar (escritorio: cursor oculto; web: pointer lock)
+// Captures the mouse for looking around (desktop: hidden cursor; web: pointer lock)
 void setMouseCaptured(bool captured);
 
 #ifdef __EMSCRIPTEN__
-// Callbacks del navegador: movimiento con pointer lock y pérdida del bloqueo
+// Browser callbacks: pointer-lock movement and losing the lock
 void initWebInput(void);
 #endif
 
-// Callbacks GLFW
+// GLFW callbacks
 void keyCallback(GLFWwindow* w, int key, int scancode, int action, int mods);
 void mouseCallback(GLFWwindow* w, double xpos, double ypos);
 void mouseButtonCallback(GLFWwindow* w, int button, int action, int mods);

@@ -2,10 +2,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-// ============ MATERIALES ============
-// Cada material corresponde a una "textura" procedural en el fragment shader.
-// La lista se exporta al shader como #defines (ver renderer.c), así que C y GLSL
-// comparten siempre los mismos identificadores.
+// ============ MATERIALS ============
+// Each material is a procedural "texture" in the fragment shader.
+// The list is exported to the shader as #defines (see renderer.c), so C and GLSL
+// always share the same identifiers.
 #define MATERIAL_LIST(X) \
     X(DEFAULT)      X(GRASS)        X(DIRT)         X(STONE)        \
     X(SAND)         X(SANDSTONE)    X(GRAVEL)       X(SNOW)         \
@@ -25,21 +25,21 @@ typedef enum {
     MAT_COUNT
 } Material;
 
-// ============ FORMAS ============
+// ============ SHAPES ============
 typedef enum {
-    SHAPE_NONE = 0,  // Aire: no se dibuja
-    SHAPE_CUBE,      // Cubo normal
-    SHAPE_CROSS,     // Planta: dos planos cruzados en X
-    SHAPE_LIQUID     // Agua: malla transparente aparte
+    SHAPE_NONE = 0,  // Air: not drawn
+    SHAPE_CUBE,      // Regular cube
+    SHAPE_CROSS,     // Plant: two planes crossed in an X
+    SHAPE_LIQUID     // Water: separate transparent mesh
 } BlockShape;
 
 // ============ FLAGS ============
 enum {
-    BF_SOLID        = 1 << 0,  // Colisiona con el jugador
-    BF_OPAQUE       = 1 << 1,  // Oculta las caras de sus vecinos
-    BF_TINT_GRASS   = 1 << 2,  // Color según el bioma (hierba)
-    BF_TINT_FOLIAGE = 1 << 3,  // Color según el bioma (hojas)
-    BF_REPLACEABLE  = 1 << 4,  // Árboles y estructuras pueden sobrescribirlo
+    BF_SOLID        = 1 << 0,  // Collides with the player
+    BF_OPAQUE       = 1 << 1,  // Hides its neighbours' faces
+    BF_TINT_GRASS   = 1 << 2,  // Biome-tinted (grass)
+    BF_TINT_FOLIAGE = 1 << 3,  // Biome-tinted (foliage)
+    BF_REPLACEABLE  = 1 << 4,  // Trees and structures may overwrite it
     BF_LEAVES       = 1 << 5,
     BF_LOG          = 1 << 6,
 };
@@ -48,11 +48,11 @@ enum {
 #define F_LEAF   (BF_SOLID | BF_OPAQUE | BF_LEAVES)
 #define F_PLANT  (BF_REPLACEABLE)
 
-// ============ LISTA DE BLOQUES ============
-// X(nombre, r, g, b, forma, material, flags)
+// ============ BLOCK LIST ============
+// X(name, r, g, b, shape, material, flags)
 #define BLOCK_LIST(X) \
     X(AIR,                 0.00f, 0.00f, 0.00f, NONE,   DEFAULT,      BF_REPLACEABLE) \
-    /* --- Terreno --- */ \
+    /* --- Terrain --- */ \
     X(GRASS,               0.49f, 0.75f, 0.26f, CUBE,   GRASS,        F_CUBE | BF_TINT_GRASS) \
     X(DIRT,                0.53f, 0.38f, 0.26f, CUBE,   DIRT,         F_CUBE) \
     X(STONE,               0.55f, 0.55f, 0.56f, CUBE,   STONE,        F_CUBE) \
@@ -74,12 +74,12 @@ enum {
     X(TERRACOTTA_WHITE,    0.84f, 0.72f, 0.64f, CUBE,   TERRACOTTA,   F_CUBE) \
     X(TERRACOTTA_BROWN,    0.40f, 0.27f, 0.19f, CUBE,   TERRACOTTA,   F_CUBE) \
     X(OBSIDIAN,            0.10f, 0.07f, 0.16f, CUBE,   STONE,        F_CUBE) \
-    /* --- Minerales (color = color de las vetas) --- */ \
+    /* --- Ores (colour = vein colour) --- */ \
     X(COAL_ORE,            0.12f, 0.12f, 0.12f, CUBE,   ORE,          F_CUBE) \
     X(IRON_ORE,            0.85f, 0.66f, 0.52f, CUBE,   ORE,          F_CUBE) \
     X(GOLD_ORE,            0.98f, 0.85f, 0.25f, CUBE,   ORE,          F_CUBE) \
     X(DIAMOND_ORE,         0.35f, 0.92f, 0.88f, CUBE,   ORE,          F_CUBE) \
-    /* --- Árboles --- */ \
+    /* --- Trees --- */ \
     X(OAK_LOG,             0.42f, 0.32f, 0.20f, CUBE,   LOG,          F_CUBE | BF_LOG) \
     X(OAK_LEAVES,          0.30f, 0.58f, 0.20f, CUBE,   LEAVES,       F_LEAF | BF_TINT_FOLIAGE) \
     X(BIRCH_LOG,           0.88f, 0.86f, 0.80f, CUBE,   BIRCH_LOG,    F_CUBE | BF_LOG) \
@@ -102,7 +102,7 @@ enum {
     X(MUSHROOM_CAP_RED,    0.80f, 0.15f, 0.13f, CUBE,   MUSHROOM_CAP, F_CUBE) \
     X(MUSHROOM_CAP_BROWN,  0.58f, 0.43f, 0.31f, CUBE,   TERRACOTTA,   F_CUBE) \
     X(CACTUS,              0.33f, 0.58f, 0.20f, CUBE,   CACTUS,       F_CUBE) \
-    /* --- Construcción --- */ \
+    /* --- Building --- */ \
     X(COBBLESTONE,         0.48f, 0.48f, 0.48f, CUBE,   COBBLE,       F_CUBE) \
     X(MOSSY_COBBLESTONE,   0.46f, 0.50f, 0.42f, CUBE,   MOSSY_COBBLE, F_CUBE) \
     X(STONE_BRICKS,        0.52f, 0.52f, 0.53f, CUBE,   STONE_BRICK,  F_CUBE) \
@@ -125,9 +125,9 @@ enum {
     X(LANTERN,             1.00f, 0.80f, 0.42f, CUBE,   LANTERN,      F_CUBE) \
     X(PATH,                0.60f, 0.49f, 0.31f, CUBE,   DIRT,         F_CUBE) \
     X(FARMLAND,            0.36f, 0.24f, 0.14f, CUBE,   FARMLAND,     F_CUBE) \
-    /* --- Líquidos --- */ \
+    /* --- Liquids --- */ \
     X(WATER,               0.10f, 0.46f, 0.82f, LIQUID, WATER,        0) \
-    /* --- Plantas (forma de X) --- */ \
+    /* --- Plants (X shape) --- */ \
     X(TALL_GRASS,          0.45f, 0.70f, 0.25f, CROSS,  PLANT_GRASS,  F_PLANT | BF_TINT_GRASS) \
     X(FERN,                0.35f, 0.60f, 0.25f, CROSS,  PLANT_FERN,   F_PLANT | BF_TINT_GRASS) \
     X(FLOWER_RED,          0.90f, 0.15f, 0.15f, CROSS,  PLANT_FLOWER, F_PLANT) \
@@ -166,5 +166,5 @@ static inline bool isSolidBlock(int type)  { return blockHas(type, BF_SOLID); }
 static inline bool isOpaqueBlock(int type) { return blockHas(type, BF_OPAQUE); }
 static inline bool isReplaceable(int type) { return blockHas(type, BF_REPLACEABLE); }
 
-// Genera "#define MAT_X n\n..." para inyectar en los shaders
+// Builds "#define MAT_X n\n..." to inject into the shaders
 const char* materialShaderDefines(void);

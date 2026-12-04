@@ -1,20 +1,20 @@
 #pragma once
 #include "types.h"
 
-// Construye (o reconstruye) las mallas de bloques sólidos y de agua de un chunk
+// Builds (or rebuilds) a chunk's solid, cut-out, plant and water meshes
 void buildChunkMesh(Chunk* chunk);
 void freeChunkMesh(Chunk* chunk);
 
-// Configura los atributos de vértice del VAO/VBO enlazados (formato Vertex)
+// Sets up the vertex attributes of the bound VAO/VBO (Vertex layout)
 void setupVertexAttribs(void);
 
-// Sube un array de vértices (quads de 4 en 4) a un VAO/VBO (los crea si hace falta)
+// Uploads a vertex array (quads, 4 vertices each) to a VAO/VBO (creating them if needed)
 void uploadVertices(GLuint* vao, GLuint* vbo, const Vertex* verts, int count);
 
-// Dibuja `vertexCount` vértices de un VAO como quads indexados
+// Draws `vertexCount` vertices of a VAO as indexed quads
 void drawQuads(GLuint vao, int vertexCount);
 
-// Dibuja solo las caras sólidas de un chunk que pueden mirar hacia la cámara
+// Draws only the solid faces of a chunk that can face the camera
 void drawChunkSolid(const Chunk* c, Vec3 eye);
 
 void freeQuadIndices(void);

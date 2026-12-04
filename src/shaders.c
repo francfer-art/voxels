@@ -2,7 +2,7 @@
 
 #define GLSL(...) #__VA_ARGS__ "\n"
 
-// ============ UTILIDADES COMPARTIDAS ============
+// ============ SHARED UTILITIES ============
 
 #define NOISE_FUNCS \
     "float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }\n" \
@@ -14,7 +14,7 @@
     "               mix(mix(hash13(i + vec3(0,0,1)), hash13(i + vec3(1,0,1)), f.x), mix(hash13(i + vec3(0,1,1)), hash13(i + vec3(1,1,1)), f.x), f.y), f.z); }\n" \
     "float fbm2(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * vnoise2(p); p *= 2.03; a *= 0.5; } return v; }\n"
 
-// ============ BLOQUES ============
+// ============ BLOCKS ============
 
 const char* BLOCK_VS =
     GLSL(
@@ -38,7 +38,7 @@ const char* BLOCK_VS =
     void main() {
         vec3 p = aPos;
         int mat = int(aMatAO.x + 0.5);
-        // Viento: plantas (solo la parte de arriba) y hojas
+        // Wind: plants (top half only) and leaves
         if (mat >= MAT_PLANT_GRASS && mat <= MAT_PLANT_CANE && aUV.y > 0.5) {
             float w = sin(time * 1.7 + p.x * 0.7 + p.z * 0.5) * 0.07 + sin(time * 2.9 + p.z * 1.3) * 0.03;
             p.x += w; p.z += w * 0.6;
@@ -79,7 +79,7 @@ const char* BLOCK_FS =
     uniform vec3  pointLights[MAX_POINT_LIGHTS];
     uniform int   numLights;
 
-    // Celdas de Voronoi: x = distancia al centro más cercano, y = borde, z = id
+    // Voronoi cells: x = distance to the nearest centre, y = edge, z = id
     vec3 worley(vec2 p, float salt) {
         vec2 i = floor(p), f = fract(p);
         float d1 = 8.0, d2 = 8.0, id = 0.0;
@@ -107,7 +107,7 @@ const char* BLOCK_FS =
         vec3  block  = floor(inside);
         vec2  uv     = vUV;
         vec2  texel  = floor(uv * 16.0);
-        float n      = hash13(vec3(texel, 0.0) + block * 17.0 + N * 3.0);  // Ruido "pixelado" 16x16
+        float n      = hash13(vec3(texel, 0.0) + block * 17.0 + N * 3.0);  // "Pixelated" 16x16 noise
         float big    = vnoise3(vPos * 0.9);
         float bseed  = dot(block, vec3(1.0, 7.0, 13.0));
         bool  side   = abs(N.y) < 0.5;
@@ -244,7 +244,7 @@ const char* BLOCK_FS =
             }
         }
         else if (m == MAT_FARMLAND) { c *= 0.8 + 0.3 * n; if (top && fract(uv.x * 4.0) < 0.2) c *= 0.65; }
-        // ---- Plantas: siluetas recortadas ----
+        // ---- Plants: cut-out silhouettes ----
         else if (m == MAT_PLANT_GRASS) {
             float col = floor(uv.x * 12.0);
             float h = 0.35 + 0.6 * hash12(vec2(col, bseed));
@@ -294,15 +294,15 @@ const char* BLOCK_FS =
             if (fract(uv.y * 3.0) < 0.06) c *= 0.7;
         }
 
-        // ---- Iluminación ----
+        // ---- Lighting ----
         bool  plant = m >= MAT_PLANT_GRASS && m <= MAT_PLANT_CANE;
         float ndl   = plant ? 0.7 * smoothstep(-0.1, 0.3, lightDir.y) : max(dot(N, lightDir), 0.0);
-        if (m == MAT_LEAVES) ndl = max(ndl, 0.3 * smoothstep(-0.1, 0.3, lightDir.y));   // Translucidez
+        if (m == MAT_LEAVES) ndl = max(ndl, 0.3 * smoothstep(-0.1, 0.3, lightDir.y));   // Translucency
         float face  = plant ? 0.9 : (N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.55 : (abs(N.x) > 0.5 ? 0.82 : 0.70)));
 
         vec3 light = ambientColor * face * vAO * 0.85 + lightColor * ndl * 0.75 * mix(0.55, 1.0, vAO);
 
-        // Farolillos cercanos: luz cálida que se nota sobre todo de noche
+        // Nearby lanterns: warm light, mostly noticeable at night
         vec3 lamp = vec3(0.0);
         for (int i = 0; i < numLights; i++) {
             vec3  L   = pointLights[i] - vPos;
@@ -321,7 +321,7 @@ const char* BLOCK_FS =
         }
         col = mix(col, c * 1.3, emissive);
 
-        // ---- Niebla (tinte cálido hacia el sol) ----
+        // ---- Fog (warm tint towards the sun) ----
         float dist = length(vPos - viewPos);
         float fog  = smoothstep(fogStart, fogEnd, dist);
         vec3  rayDir = normalize(vPos - viewPos);
@@ -335,7 +335,7 @@ const char* BLOCK_FS =
     }
     );
 
-// ============ AGUA ============
+// ============ WATER ============
 
 const char* WATER_VS =
     GLSL(
@@ -412,7 +412,7 @@ const char* WATER_FS =
     }
     );
 
-// ============ CIELO ============
+// ============ SKY ============
 
 const char* SKY_VS =
     GLSL(
@@ -438,9 +438,9 @@ const char* SKY_FS =
     uniform vec3  lightColor;
     uniform float nightFactor;
     uniform float time;
-    uniform float paintedClouds;   // 1 = nubes pintadas en la cúpula (modo FLAT)
-    uniform float cirrus;          // 1 = cirros altos
-    uniform float coverage;        // 0..1 nubosidad
+    uniform float paintedClouds;   // 1 = clouds painted on the dome (FLAT mode)
+    uniform float cirrus;          // 1 = high cirrus
+    uniform float coverage;        // 0..1 cloud coverage
 
     void main() {
         vec3 dir  = normalize(vDir);
@@ -448,7 +448,7 @@ const char* SKY_FS =
         float t   = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
         vec3 sky  = mix(skyColorBottom, skyColorTop, smoothstep(0.5, 0.72, t));
 
-        // ---- Sol ----
+        // ---- Sun ----
         float sd      = distance(dir, sunN);
         float sunVis  = smoothstep(-0.12, 0.04, sunN.y);
         float disc    = smoothstep(0.055, 0.035, sd);
@@ -460,7 +460,7 @@ const char* SKY_FS =
         sky += corona * vec3(1.0, 0.88, 0.60) * sunVis;
         sky  = mix(sky, vec3(1.0, 0.98, 0.9) * 2.0, disc * sunVis);
 
-        // ---- Luna ----
+        // ---- Moon ----
         vec3  moonN = -sunN;
         float md    = distance(dir, moonN);
         float moonVis = smoothstep(-0.12, 0.04, moonN.y);
@@ -469,7 +469,7 @@ const char* SKY_FS =
         float crater = vnoise2(dir.xz * 90.0) * 0.25;
         sky = mix(sky, vec3(0.92, 0.94, 1.0) * (1.25 - crater), moon * moonVis);
 
-        // ---- Estrellas ----
+        // ---- Stars ----
         if (dir.y > 0.0) {
             vec2  suv = dir.xz / (dir.y + 0.3) * 70.0;
             float sh  = hash12(floor(suv));
@@ -478,7 +478,7 @@ const char* SKY_FS =
             sky += vec3(star) * nightFactor * smoothstep(0.0, 0.15, dir.y) * (1.0 - moon);
         }
 
-        // ---- Nubes en la cúpula ----
+        // ---- Clouds on the dome ----
         if (dir.y > 0.0) {
             vec2 uv = dir.xz / (dir.y + 0.08);
             float fade = smoothstep(0.0, 0.12, dir.y);
@@ -488,7 +488,7 @@ const char* SKY_FS =
             cloudC = mix(cloudC, vec3(1.0, 0.7, 0.45), horizonGlow * (1.0 - nightFactor));
 
             if (cirrus > 0.5) {
-                // Cirros: vetas finas y alargadas muy altas
+                // Cirrus: thin, long streaks very high up
                 vec2 cu = uv * vec2(0.35, 1.6) + vec2(time * 0.006, 0.0);
                 float ci = fbm2(cu * 1.4 + fbm2(cu * 0.6) * 1.5);
                 float streak = smoothstep(0.55, 0.85, ci) * smoothstep(0.1, 0.5, coverage + 0.3);
@@ -503,7 +503,7 @@ const char* SKY_FS =
             }
         }
 
-        // ---- Bruma del horizonte y suelo ----
+        // ---- Horizon haze and ground ----
         float h = pow(1.0 - abs(dir.y), 8.0);
         sky = mix(sky, skyColorBottom, h * 0.4);
         if (dir.y < 0.0) sky = mix(sky, skyColorBottom * 0.85, smoothstep(0.0, -0.2, dir.y));
@@ -511,7 +511,7 @@ const char* SKY_FS =
     }
     );
 
-// ============ NUBES VOLUMÉTRICAS ============
+// ============ VOLUMETRIC CLOUDS ============
 
 const char* CLOUD_VS =
     GLSL(
@@ -559,7 +559,7 @@ const char* CLOUD_FS =
     }
     );
 
-// ============ INTERFAZ ============
+// ============ INTERFACE ============
 
 const char* UI_VS =
     GLSL(

@@ -1,8 +1,8 @@
-// Herramienta: genera un mapa cenital de biomas y estructuras sin abrir ventana.
+// Tool: renders a top-down map of biomes and structures without opening a window.
 //
-//   ./worldmap --seed 1234 --size 2048 --scale 2 --out mapa.png
+//   ./worldmap --seed 1234 --size 2048 --scale 2 --out map.png
 //
-// Imprime además la lista de estructuras (útil para buscar sitios que visitar).
+// It also prints the list of structures (handy for finding places to visit).
 
 #include "../include/types.h"
 #include "../include/terrain.h"
@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--center")&& i + 2 < argc) { cx = atoi(argv[++i]); cz = atoi(argv[++i]); }
         else if (!strcmp(argv[i], "--out")    && i + 1 < argc) out   = argv[++i];
         else if (!strcmp(argv[i], "--stats"))                  stats = true;
-        else { fprintf(stderr, "Uso: %s [--seed N] [--size BLOQUES] [--scale B/PX] [--center X Z] [--out F] [--stats]\n", argv[0]); return 1; }
+        else { fprintf(stderr, "Usage: %s [--seed N] [--size BLOCKS] [--scale B/PX] [--center X Z] [--out F] [--stats]\n", argv[0]); return 1; }
     }
 
     int px = size / scale;
@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
                 float depth = clampf((float)(SEA_LEVEL - h) / 16.0f, 0.0f, 1.0f);
                 for (int k = 0; k < 3; k++) col[k] *= 1.0f - depth * 0.45f;
             } else {
-                // Sombreado de relieve (luz desde el noroeste)
+                // Hill shading (light from the north-west)
                 int hl = hmap[j * px + (i > 0 ? i - 1 : i)];
                 int hu = hmap[(j > 0 ? j - 1 : j) * px + i];
                 float shade = 1.0f + (float)((h - hl) + (h - hu)) * 0.06f / (float)scale;
@@ -61,7 +61,7 @@ int main(int argc, char** argv) {
             for (int k = 0; k < 3; k++) p[k] = (uint8_t)(clampf(col[k], 0.0f, 1.0f) * 255.0f);
         }
 
-    // Estructuras: cuadrado blanco con borde negro
+    // Structures: white square with a black outline
     Structure list[512];
     int n = findStructures(x0, z0, x0 + size, z0 + size, list, 512);
     for (int s = 0; s < n; s++) {
@@ -80,13 +80,13 @@ int main(int argc, char** argv) {
     }
 
     if (stats) {
-        printf("\nBiomas (%% del área):\n");
+        printf("\nBiomes (%% of area):\n");
         for (int b = 0; b < BIOME_COUNT; b++)
             printf("  %-14s %5.1f%%\n", biomeName((BiomeType)b), 100.0f * biomeCount[b] / (float)(px * px));
     }
 
     bool ok = writePNG(out, px, px, img, false);
-    printf("%s %s (%dx%d px, %d estructuras)\n", ok ? "Guardado" : "ERROR al guardar", out, px, px, n);
+    printf("%s %s (%dx%d px, %d structures)\n", ok ? "Saved" : "ERROR saving", out, px, px, n);
     free(img); free(hmap);
     return ok ? 0 : 1;
 }

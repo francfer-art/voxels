@@ -4,20 +4,20 @@
 #include "../include/terrain.h"
 #include "../include/worldgen.h"
 
-// IMPORTANTE: cada generador debe consumir el Rng siempre igual, sin depender
-// de qué bloques caen dentro del chunk actual; si no, el mismo árbol saldría
-// distinto en cada chunk que lo dibuja. Para el "ruido" por bloque se usa un
-// hash de la posición (posNoise) en lugar del Rng.
+// IMPORTANT: every generator must consume the Rng in the same way, regardless
+// of which blocks fall inside the current chunk; otherwise the same tree would
+// come out differently in each chunk that draws it. Per-block "noise" uses a
+// hash of the position (posNoise) instead of the Rng.
 
-#define TREE_CELL   4      // Como máximo un árbol por celda de 4x4 columnas
-#define TREE_MARGIN 8      // Radio máximo de una copa
+#define TREE_CELL   4      // At most one tree per 4x4-column cell
+#define TREE_MARGIN 8      // Maximum canopy radius
 #define SALT_TREE   501
 #define SALT_LEAF   502
 
 static const char* TREE_NAMES[TREE_KIND_COUNT] = {
-    "Roble", "Roble grande", "Abedul", "Abedul alto", "Abeto", "Pino", "Arbol de jungla",
-    "Arbusto de jungla", "Acacia", "Cerezo", "Palmera", "Roble de pantano", "Roble otonal",
-    "Arbol seco", "Arbusto", "Seta gigante", "Cactus"
+    "Oak", "Big oak", "Birch", "Tall birch", "Spruce", "Pine", "Jungle tree",
+    "Jungle bush", "Acacia", "Cherry", "Palm", "Swamp oak", "Autumn oak",
+    "Dead tree", "Bush", "Giant mushroom", "Cactus"
 };
 
 const char* treeName(TreeKind kind) { return TREE_NAMES[kind]; }
@@ -26,13 +26,13 @@ static inline float posNoise(int x, int y, int z) {
     return hashToUnit(hash3i(x, y, z, SALT_LEAF));
 }
 
-// ============ PIEZAS BÁSICAS ============
+// ============ BUILDING BLOCKS ============
 
 static void trunk(GenCtx* g, int x, int y, int z, int h, int log) {
     for (int i = 0; i < h; i++) genSet(g, x, y + i, z, log);
 }
 
-// Elipsoide de hojas con borde irregular
+// Leaf ellipsoid with a ragged edge
 static void leafBlob(GenCtx* g, int cx, int cy, int cz, float rx, float ry, float rz, int leaf, float rough) {
     int ix = (int)ceilf(rx), iy = (int)ceilf(ry), iz = (int)ceilf(rz);
     for (int dx = -ix; dx <= ix; dx++)
@@ -45,7 +45,7 @@ static void leafBlob(GenCtx* g, int cx, int cy, int cz, float rx, float ry, floa
             }
 }
 
-// Capa plana de hojas con esquinas recortadas
+// Flat leaf layer with trimmed corners
 static void leafDisc(GenCtx* g, int cx, int y, int cz, int r, int leaf, bool randomCorners) {
     for (int dx = -r; dx <= r; dx++)
         for (int dz = -r; dz <= r; dz++) {
@@ -58,7 +58,7 @@ static void leafDisc(GenCtx* g, int cx, int y, int cz, int r, int leaf, bool ran
         }
 }
 
-// Línea de tronco entre dos puntos (ramas)
+// Line of logs between two points (branches)
 static void logLine(GenCtx* g, int x0, int y0, int z0, int x1, int y1, int z1, int log) {
     int steps = abs(x1 - x0);
     if (abs(y1 - y0) > steps) steps = abs(y1 - y0);
@@ -71,7 +71,7 @@ static void logLine(GenCtx* g, int x0, int y0, int z0, int x1, int y1, int z1, i
     }
 }
 
-// Lianas / ramas colgantes bajo una copa
+// Vines / hanging branches under a canopy
 static void hangingVines(GenCtx* g, int cx, int y, int cz, int r, int leaf, Rng* rng, int count) {
     for (int i = 0; i < count; i++) {
         int dx  = rngRange(rng, -r, r), dz = rngRange(rng, -r, r);
@@ -82,7 +82,7 @@ static void hangingVines(GenCtx* g, int cx, int y, int cz, int r, int leaf, Rng*
 
 static const int DIRS[4][2] = { {1, 0}, {-1, 0}, {0, 1}, {0, -1} };
 
-// ============ TIPOS DE ÁRBOL ============
+// ============ TREE TYPES ============
 
 static void growClassic(GenCtx* g, int x, int y, int z, Rng* rng, int log, int leaf, int hmin, int hmax) {
     int h = rngRange(rng, hmin, hmax);
@@ -150,7 +150,7 @@ static void growJungle(GenCtx* g, int x, int y, int z, Rng* rng) {
     int h = rngRange(rng, 11, 17);
     bool thick = h >= 14;
 
-    // Ramas laterales con pequeñas copas
+    // Side branches with small canopies
     int branches = rngRange(rng, 1, 3);
     for (int i = 0; i < branches; i++) {
         const int* d = DIRS[rngRange(rng, 0, 3)];
@@ -159,7 +159,7 @@ static void growJungle(GenCtx* g, int x, int y, int z, Rng* rng) {
         leafBlob(g, ex, by + 2, ez, 2.2f, 1.2f, 2.2f, BLOCK_JUNGLE_LEAVES, 0.3f);
         logLine(g, x, by, z, ex, by + 1, ez, BLOCK_JUNGLE_LOG);
     }
-    // Copa principal y lianas
+    // Main canopy and vines
     leafBlob(g, x, y + h, z, 4.2f, 2.2f, 4.2f, BLOCK_JUNGLE_LEAVES, 0.3f);
     hangingVines(g, x, y + h - 2, z, 4, BLOCK_JUNGLE_LEAVES, rng, 7);
 
@@ -184,14 +184,14 @@ static void growAcacia(GenCtx* g, int x, int y, int z, Rng* rng) {
 
     trunk(g, x, y, z, h, BLOCK_ACACIA_LOG);
     int tx = x, ty = y + h - 1, tz = z;
-    for (int i = 0; i < lean; i++) {   // Tramo diagonal
+    for (int i = 0; i < lean; i++) {   // Diagonal section
         tx += DIRS[dir][0]; tz += DIRS[dir][1]; ty++;
         genSet(g, tx, ty, tz, BLOCK_ACACIA_LOG);
     }
     leafDisc(g, tx, ty + 1, tz, 3, BLOCK_ACACIA_LEAVES, true);
     leafDisc(g, tx, ty + 2, tz, 2, BLOCK_ACACIA_LEAVES, true);
 
-    // Segunda rama más baja en dirección opuesta
+    // Second, lower branch in the opposite direction
     if (rngChance(rng, 0.6f)) {
         int od = dir ^ 1;
         int bx = x, by = y + h - 2, bz = z;
@@ -206,7 +206,7 @@ static void growAcacia(GenCtx* g, int x, int y, int z, Rng* rng) {
 
 static void growCherry(GenCtx* g, int x, int y, int z, Rng* rng) {
     int h   = rngRange(rng, 3, 5);
-    int dir = rngRange(rng, 0, 1) * 2;   // Eje X o Z
+    int dir = rngRange(rng, 0, 1) * 2;   // X or Z axis
     trunk(g, x, y, z, h, BLOCK_CHERRY_LOG);
 
     for (int side = 0; side < 2; side++) {
@@ -225,7 +225,7 @@ static void growPalm(GenCtx* g, int x, int y, int z, Rng* rng) {
     float lean = (float)rngRange(rng, 1, 3);
 
     int tx = x, tz = z;
-    for (int i = 0; i < h; i++) {   // Tronco curvado
+    for (int i = 0; i < h; i++) {   // Curved trunk
         float t = (float)i / (float)h;
         tx = x + DIRS[dir][0] * (int)lroundf(t * t * lean);
         tz = z + DIRS[dir][1] * (int)lroundf(t * t * lean);
@@ -233,7 +233,7 @@ static void growPalm(GenCtx* g, int x, int y, int z, Rng* rng) {
     }
     int top = y + h;
     genSetSoft(g, tx, top, tz, BLOCK_PALM_LEAVES);
-    // Ocho hojas que salen del centro y caen hacia los extremos
+    // Eight fronds that leave the centre and droop at the tips
     static const int FRONDS[8][2] = { {1,0},{-1,0},{0,1},{0,-1},{1,1},{-1,-1},{1,-1},{-1,1} };
     for (int f = 0; f < 8; f++) {
         int len = (f < 4) ? 4 : 3;
@@ -285,7 +285,7 @@ static void growGiantMushroom(GenCtx* g, int x, int y, int z, Rng* rng) {
     int  h   = rngRange(rng, 5, 7);
     bool red = rngChance(rng, 0.5f);
     if (red) {
-        // Sombrero en cúpula
+        // Dome-shaped cap
         for (int dy = -2; dy <= 1; dy++) {
             int r = (dy == 1) ? 1 : 2;
             for (int dx = -r; dx <= r; dx++)
@@ -296,7 +296,7 @@ static void growGiantMushroom(GenCtx* g, int x, int y, int z, Rng* rng) {
                 }
         }
     } else {
-        // Sombrero plano y ancho
+        // Wide, flat cap
         leafDisc(g, x, y + h, z, 3, BLOCK_MUSHROOM_CAP_BROWN, false);
     }
     trunk(g, x, y, z, h, BLOCK_MUSHROOM_STEM);
@@ -329,12 +329,12 @@ void growTree(GenCtx* g, TreeKind kind, int x, int y, int z, Rng* rng) {
     }
 }
 
-// ============ DISTRIBUCIÓN POR BIOMA ============
+// ============ DISTRIBUTION PER BIOME ============
 
 typedef struct { TreeKind kind; float weight; } TreeChoice;
 
 typedef struct {
-    float      density;      // Probabilidad de árbol por celda de 4x4
+    float      density;      // Probability of a tree per 4x4 cell
     TreeChoice choices[4];
 } BiomeTrees;
 
@@ -379,7 +379,7 @@ void placeTrees(GenCtx* g, const Structure* structs, int numStructs) {
         for (int cz = cz0; cz <= cz1; cz++) {
             uint32_t h    = hash2i(cx, cz, SALT_TREE);
             float    roll = hashToUnit(hashMix(h));
-            if (roll > 0.9f) continue;   // Ninguna densidad supera 0.9: evita muestrear el bioma
+            if (roll > 0.9f) continue;   // No density exceeds 0.9: skip sampling the biome
 
             int wx = cx * TREE_CELL + (int)(h % TREE_CELL);
             int wz = cz * TREE_CELL + (int)((h >> 8) % TREE_CELL);
