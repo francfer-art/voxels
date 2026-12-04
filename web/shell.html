@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel World — C + WebGL 2</title>
+<meta name="description" content="A procedural voxel world written in C and compiled to WebAssembly: 16 biomes, 17 tree types, villages, castles, voxel clouds and a day/night cycle.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb8e8;
+               font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #fff; }
+  #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+             background: rgba(16, 24, 40, 0.55); cursor: pointer; transition: opacity .2s; }
+  #overlay.hidden { opacity: 0; pointer-events: none; }
+  .card { max-width: 520px; padding: 28px 32px; background: rgba(10, 14, 24, 0.82);
+          border: 2px solid rgba(255,255,255,0.18); text-align: left; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 1px; }
+  .sub { margin: 0 0 18px; color: #b9c6dd; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 18px; }
+  td { padding: 2px 0; vertical-align: top; }
+  td:first-child { color: #ffd46b; white-space: nowrap; padding-right: 18px; }
+  .play { display: block; text-align: center; padding: 10px; background: #5aa457;
+          border: 2px solid #3e7a3c; font-weight: bold; font-size: 17px; }
+  .status { margin-top: 12px; color: #b9c6dd; font-size: 13px; text-align: center; }
+  a { color: #9cc8ff; }
+  #error { display: none; color: #ff9b9b; margin-top: 12px; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+
+<div id="overlay">
+  <div class="card">
+    <h1>VOXEL WORLD</h1>
+    <p class="sub">Procedural voxel engine in C11 + OpenGL, compiled to WebAssembly.</p>
+    <table>
+      <tr><td>Mouse</td><td>Look around</td></tr>
+      <tr><td>W A S D</td><td>Move</td></tr>
+      <tr><td>Space / Shift</td><td>Up / down</td></tr>
+      <tr><td>R</td><td>Sprint (Ctrl also works, but Ctrl+W closes the tab)</td></tr>
+      <tr><td>C</td><td>Toggle collisions</td></tr>
+      <tr><td>T</td><td>Skip one hour</td></tr>
+      <tr><td>K</td><td>Clouds: voxel / flat / off</td></tr>
+      <tr><td>F1 / F2</td><td>Toggle HUD / download a screenshot</td></tr>
+      <tr><td>Esc</td><td>Menu (settings, render distance, new seed)</td></tr>
+    </table>
+    <div class="play" id="play">Loading…</div>
+    <div class="status" id="status"></div>
+    <div id="error"></div>
+    <div class="status">Tip: <code>?seed=1234&amp;distance=12</code> in the URL picks the world.
+      <a href="https://github.com/francfer-art/voxels" id="source" target="_blank" rel="noopener">Source code</a></div>
+  </div>
+</div>
+
+<script>
+  const params  = new URLSearchParams(location.search);
+  const args    = [];
+  if (params.get('seed'))     args.push('--seed', params.get('seed'));
+  if (params.get('distance')) args.push('--distance', params.get('distance'));
+  if (params.get('time'))     args.push('--time', params.get('time'));
+
+  const overlay = document.getElementById('overlay');
+  const play    = document.getElementById('play');
+  const status  = document.getElementById('status');
+  let ready = false;
+
+  // Show the card again whenever the mouse is released (Esc opens the in-game menu too)
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement) overlay.classList.add('hidden');
+  });
+  overlay.addEventListener('click', () => {
+    if (!ready) return;
+    overlay.classList.add('hidden');
+    document.getElementById('canvas').requestPointerLock();
+  });
+  // Keep Space / arrows / F1 / F2 from scrolling or triggering browser actions
+  window.addEventListener('keydown', e => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'F1', 'F2'].includes(e.code)) e.preventDefault();
+  }, { capture: true });
+
+  if (!document.createElement('canvas').getContext('webgl2')) {
+    const err = document.getElementById('error');
+    err.style.display = 'block';
+    err.textContent = 'This browser does not support WebGL 2.';
+  }
+
+  var Module = {
+    arguments: args,
+    canvas: document.getElementById('canvas'),
+    print: text => console.log(text),
+    printErr: text => console.warn(text),
+    setStatus: text => { status.textContent = text; },
+    monitorRunDependencies: () => {},
+    onRuntimeInitialized: () => {
+      ready = true;
+      play.textContent = 'Click to play';
+      status.textContent = '';
+    },
+  };
+  window.onerror = (msg) => {
+    const err = document.getElementById('error');
+    err.style.display = 'block';
+    err.textContent = 'Error: ' + msg;
+  };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

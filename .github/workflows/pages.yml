@@ -1,0 +1,53 @@
+# Builds the WebAssembly version with Emscripten and publishes it to GitHub Pages,
+# together with the README videos (linked from the README).
+name: Deploy web build to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 7.0.1
+
+      - name: Build the web version
+        run: make web
+
+      - name: Assemble the site
+        run: |
+          mkdir -p site/videos
+          cp build/web/index.html build/web/index.js build/web/index.wasm site/
+          cp docs/videos/*.mp4 site/videos/
+          touch site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,7 @@
+build/
+minecraft_voxel
+screenshots/
+*.mov
+.DS_Store
+worldmap.png
+legacy/
